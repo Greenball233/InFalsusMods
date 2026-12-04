@@ -1,0 +1,28 @@
+<Project>
+
+    <Target Name="CopyOutputToFolder" AfterTargets="Build">
+        <!-- 确保目标文件夹存在，DestinationFolder 属性也会自动创建，但显式创建更稳妥 -->
+        <MakeDir Directories="$(DllOutputDest)" Condition="!Exists('$(DllOutputDest)')"/>
+
+        <ItemGroup>
+            <!-- 使用 $(TargetPath) 引用生成的 dll，$(TargetDir)$(TargetName).pdb 引用 pdb -->
+            <OutputFilesToCopy Include="$(TargetPath)"/>
+            <OutputFilesToCopy Include="$(TargetDir)$(TargetName).pdb" Condition="Exists('$(TargetDir)$(TargetName).pdb')"/>
+        </ItemGroup>
+
+        <Copy SourceFiles="@(OutputFilesToCopy)" DestinationFolder="$(DllOutputDest)" SkipUnchangedFiles="true"/>
+    </Target>
+
+    <Target Name="CopyDirectoryRecursive" AfterTargets="Build"
+            Condition="Exists('$(ResourcesSource)')">
+        <!-- 递归收集源目录下所有文件 -->
+        <ItemGroup>
+            <FilesToCopy Include="$(ResourcesSource)\**\*.*"/>
+        </ItemGroup>
+
+        <!-- 计算每个文件的相对路径和对应的目标路径 -->
+        <Copy SourceFiles="@(FilesToCopy)"
+              DestinationFiles="@(FilesToCopy->'$(ResourcesDest)\%(RecursiveDir)%(Filename)%(Extension)')"
+              SkipUnchangedFiles="true"/>
+    </Target>
+</Project>

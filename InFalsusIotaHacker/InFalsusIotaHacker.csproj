@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>InFalsusIotaHacker</AssemblyName>
+        <RootNamespace>InFalsusIotaHacker</RootNamespace>
+        <Version>0.1.0</Version>
+        <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    </PropertyGroup>
+    <ItemGroup>
+        <ProjectReference Include="..\InFalsusCustomResourcesPatcher\InFalsusCustomResourcesPatcher.csproj" Private="false" />
+    </ItemGroup>
+</Project>

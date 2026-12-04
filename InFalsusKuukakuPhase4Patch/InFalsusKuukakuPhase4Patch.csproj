@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>InFalsusKuukakuPhase4Patch</AssemblyName>
+        <RootNamespace>InFalsusKuukakuPhase4Patch</RootNamespace>
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+</Project>

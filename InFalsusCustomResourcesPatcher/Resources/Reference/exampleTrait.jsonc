@@ -1,0 +1,101 @@
+// 自定义 Trait 数据格式示例。
+//
+// 这是一个 .jsonc 文档文件，不会被 Mod 加载。
+// 真正生效的自定义 Trait 请使用独立的 .json 文件放在 Traits/ 目录下。
+{
+  // 必填。字符串 Id，仅允许：
+  // A-Z、a-z、0-9、'-'、'_'
+  "Id": "ExampleTrait",
+
+  // Icon 支持两种类型：
+  //   数字：原版图标 Id（0..16）
+  //   字符串：TraitIcons/ 目录中的自定义图标 Id
+  //
+  // 数字只会对应原版图标，不会映射到自定义 TraitIcon。
+  // 例如原版图标可以写成："Icon": 12
+  // 原版数字与图标、名称的对应关系在trait_icons_overview.png
+  "Icon": "ChromaticIsolation-Yellow",
+
+  // Tier：0..255
+  "Tier": 1,
+
+  // Name 与 Description 格式支持：
+  //   1. 直接写字符串，表示所有语言使用同一文本
+  //   2. 按语言写对象
+  //
+  // 语言字段支持：
+  // English / Japanese / Korean / SimplifiedChinese / TraditionalChinese
+  // 以及 en / ja / ko / zh-Hans / zh-Hant 别名。
+  "Name": {
+    "English": "Example Trait",
+    "Japanese": "サンプル特性",
+    "Korean": "예시 특성",
+    "SimplifiedChinese": "示例特性",
+    "TraditionalChinese": "範例特性"
+  },
+  "Description": {
+    "English": "This is an example custom trait.",
+    "Japanese": "これはサンプルのカスタム特性です。",
+    "Korean": "예시 사용자 지정 특성입니다.",
+    "SimplifiedChinese": "这是一个示例自定义特性。",
+    "TraditionalChinese": "這是一個範例自訂特性。"
+  },
+
+  // Effects：最多 3 个。
+  //
+  // Effect 可以是 ushort 数字，也可以是 TraitEffectId 中的常量名。
+  // // 定义示例变量
+  // // x := 当前Parameter的值
+  // // x_0 := 同卡牌的其他修改相同属性的Parameter的值的总和
+  // // x_1 := 不同卡牌的其他修改相同属性的Parameter的值的总和
+  // // x_s := x + x_0 + x_1
+  // // 算式左边均表示最终值
+  // // 由于本游戏的数值可以直接拆成基础值（由卡牌纸面数据之和得到）与修饰器，因此算式右边的基础可以理解为纸面数据
+  // 可用名称：
+  //   PowerIncrease            // [持续型] 自身攻击力 = 基础 * (100 + x_s)%。描述的时候直接写x%。
+  //   FortitudeIncrease        // [持续型] 自身攻击力 = 基础 / (100 + x_s)%。描述的时候直接写x%。
+  //   FortitudeDecrease        // [持续型] 自身防御力 = 基础 / (100 + x_s)%。描述的时候直接写x%。飞扬跋扈用了一次。
+  //   ColorIsolation           // [持续型] 色彩隔离，x 表示颜色，1 = 红色，2 = 黄色，3 = 绿色，4 = 蓝色，5 = 紫色。
+  //   CriticalDamageOverride   // [持续型] 暴击伤害倍率 = (x + x_0) / 100。注意，这里抛弃了基础值5。明锐聚焦用了一次，描述里的300%=(2000 / 100) / 基础 - 1
+  //   PowerDecreaseOther       // [持续型] 对方攻击力 = 基础 / (100 + x_s)%。描述的时候直接写x%
+  //   FortitudeDecreaseOther   // [持续型] 对方防御力 = 基础 / (100 + x_s)%。描述的时候直接写x%
+  //   DoDamage                 // [瞬间型] 造成伤害，伤害大小 = 最终攻击力 * x%。作用时机以及次数由Activation决定。
+  //   DoHeal                   // [瞬间型] 回复自身，回复血量 = 最大HP * x%。作用时机以及次数由Activation决定。
+  //
+  // Activation 可以是数字或 TraitActivationCondition 枚举名。
+  // Effect 与 Activation 的持续型/瞬间型类型要匹配，否则无效。
+  // 可用名称：
+  //   WhenActivates                   // [瞬间型] 进入阶段
+  //   WhenDeactivates                 // [瞬间型] 离开阶段
+  //   WhenEnteringThisCardRange       // [瞬间型] 进入范围
+  //   WhenExitingThisCardRange        // [瞬间型] 离开范围
+  //   WhenCardInRangeActivates        // [瞬间型] 周期
+  //   WhenCardInRangeDeactivates      // [瞬间型] 回响
+  //   WhileSelfActive                 // [持续型] 阶段内
+  //   WhileInThisCardRange            // [持续型] 范围内
+  //   WhileSelfNotActive              // [持续型] 阶段外
+  //   WhileNotInThisCardRange         // [持续型] 范围外
+  //
+  // Parameter 是 long，具体含义随 Effect 而变。
+  "Effects": [
+    {
+      "Effect": "ColorIsolation",
+      "Activation": "WhileInThisCardRange",
+      "Parameter": 2
+    }
+  ]
+
+  // 也支持直接照抄 TraitSpecificationEffect 的字段名，例如：
+  //
+  // "Effect0": {
+  //   "TraitEffect": "PowerIncrease",
+  //   "TraitActivationCondition": "WhileSelfActive",
+  //   "Parameter0": 50
+  // },
+  // "Effect1": { ... },
+  // "Effect2": { ... }
+  //
+  // 注意：Effects 与 Effect0/Effect1/Effect2 二选一即可。
+  // 如果 Effects 不为空，优先使用 Effects。
+  // 如果 Parameter 不为空，优先使用 Parameter。
+}

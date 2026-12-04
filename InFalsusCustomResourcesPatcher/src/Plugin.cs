@@ -1,0 +1,65 @@
+using BepInEx;
+using BepInEx.Unity.IL2CPP;
+using HarmonyLib;
+using InFalsusCustomResourcesPatcher.Compatibility;
+using InFalsusCustomResourcesPatcher.Data.Traits;
+using InFalsusCustomResourcesPatcher.Data.Utils;
+using InFalsusCustomResourcesPatcher.Diagnostics;
+using InFalsusCustomResourcesPatcher.Listeners;
+using InFalsusCustomResourcesPatcher.Listeners.Logic;
+using InFalsusCustomResourcesPatcher.Scenes;
+using UnityEngine;
+
+namespace InFalsusCustomResourcesPatcher;
+
+[BepInPlugin(PluginGuid, "InFalsus Custom Resources Patcher", "0.1.0")]
+[BepInDependency("RedDragon.CustomSong", BepInDependency.DependencyFlags.SoftDependency)]
+public class Plugin : BasePlugin
+{
+    public const string PluginGuid = "com.greenball233.customresourcespatcher";
+
+    public static Plugin Instance { get; private set; }
+
+    public PluginInfo Info => IL2CPPChainloader.Instance.Plugins[MetadataHelper.GetMetadata(this).GUID];
+    public string PluginRoot => Path.GetDirectoryName(Info.Location);
+
+    public override void Load()
+    {
+        Instance = this;
+        BepInPlugin bepInPlugin = MetadataHelper.GetMetadata(this);
+        Log.LogInfo("已加载: v" + bepInPlugin.Version);
+        Harmony harmony = new Harmony(bepInPlugin.GUID);
+        CustomSongDetourBridge.Init(harmony);
+        TraitIconUtil.Init(harmony);
+        BaseListener.RegisterAllListeners(harmony);
+        BaseListener.Listen<AssetLoadListener>(() =>
+        {
+            TraitIdRegistry.CaptureVanillaTraits();
+            TraitIconUtil.CaptureVanillaTraitIconCount();
+        });
+        BaseListener.Listen<AssetLoadListener>(CardUtil.LogAllCardBases);
+        BaseListener.Listen<AfterSaveAndAssetListener>(() =>
+        {
+            if (!CustomTraitUtil.Refresh())
+            {
+                Log.LogError("无法初始化自定义Trait");
+            }
+        });
+        BaseListener.Listen<SaveDataLoadListener>(TraitIdRegistry.OnSaveDataLoaded);
+        SceneTransitionWatcher.Transitioning += scene =>
+        {
+            if (scene.To != SceneTransition.HubScene) return;
+            // 回到主界面时重新读取 Traits 目录；如果数字 Id 有变化，
+            // TraitIdRegistry 会先把游戏本体存档里的 TraitId 重映射掉。
+            CustomTraitUtil.Refresh();
+        };
+        // SceneTransitionWatcher.Transitioning += _ => TraitIconAssetsUtil.Dump();
+        SceneTransitionWatcher.Transitioning += scene =>
+        {
+            if (scene.To != SceneTransition.HubScene) return;
+            Shader shader = Shader.Find("Unlit/StenciledUnlitSpriteVertexColorMaskable");
+            Material material = new Material(shader);
+            Instance.Log.LogInfo("\n" + MaterialDumpUtil.Dump(material));
+        };
+    }
+}

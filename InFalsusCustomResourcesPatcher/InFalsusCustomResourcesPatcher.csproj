@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <AssemblyName>InFalsusCustomResourcesPatcher</AssemblyName>
+        <RootNamespace>InFalsusCustomResourcesPatcher</RootNamespace>
+        <Version>0.1.0</Version>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2"/>
+    </ItemGroup>
+
+    <Target Name="CopyOutputToFolder" AfterTargets="Build">
+        <MakeDir Directories="$(DllOutputDest)" Condition="!Exists('$(DllOutputDest)')"/>
+
+        <ItemGroup>
+            <OutputFilesToCopy Include="$(TargetDir)Newtonsoft.Json.dll" Condition="Exists('$(TargetDir)Newtonsoft.Json.dll')"/>
+        </ItemGroup>
+
+        <Copy SourceFiles="@(OutputFilesToCopy)" DestinationFolder="$(DllOutputDest)" SkipUnchangedFiles="true"/>
+    </Target>
+</Project>

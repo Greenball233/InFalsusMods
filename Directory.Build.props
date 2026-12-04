@@ -1,0 +1,109 @@
+<Project>
+    <Import Project="ProjectSettings.props"/>
+
+    <PropertyGroup>
+        <TargetFramework>net6.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>disable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+        <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
+        <DebugType>pdbonly</DebugType>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
+    </PropertyGroup>
+
+    <PropertyGroup>
+        <BepInExCore>$(GameDir)\BepInEx\core</BepInExCore>
+        <DllOutputDest>$(GameDir)\BepInEx\plugins\$(MSBuildProjectName)</DllOutputDest>
+        <ResourcesSource>Resources</ResourcesSource>
+        <ResourcesDest>$(DllOutputDest)</ResourcesDest>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Reference Include="BepInEx.Core">
+            <HintPath>$(BepInExCore)\BepInEx.Core.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="BepInEx.Unity.IL2CPP">
+            <HintPath>$(BepInExCore)\BepInEx.Unity.IL2CPP.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Il2CppInterop.Runtime">
+            <HintPath>$(BepInExCore)\Il2CppInterop.Runtime.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Il2Cppmscorlib">
+            <HintPath>$(GameDir)\BepInEx\interop\Il2Cppmscorlib.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Il2CppSystem">
+            <HintPath>$(GameDir)\BepInEx\interop\Il2CppSystem.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Il2CppSystem.Core">
+            <HintPath>$(GameDir)\BepInEx\interop\Il2CppSystem.Core.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="MemoryPack">
+            <HintPath>$(GameDir)\BepInEx\interop\MemoryPack.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.CoreModule">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.CoreModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.UI">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.UI.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.UIModule">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.UIModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.IMGUIModule">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.IMGUIModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.InputLegacyModule">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="UnityEngine.AssetBundleModule">
+            <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.AssetBundleModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Unity.Addressables">
+            <HintPath>$(GameDir)\BepInEx\interop\Unity.Addressables.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Unity.ResourceManager">
+            <HintPath>$(GameDir)\BepInEx\interop\Unity.ResourceManager.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Game.Common">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.Common.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Game.Data">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.Data.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Game.UI.Common">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.UI.Common.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Game.NovelEngine">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.NovelEngine.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Str">
+            <HintPath>$(GameDir)\BepInEx\interop\Str.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="HarmonyX" Version="2.10.2" IncludeAssets="compile"/>
+        <PackageReference Include="SemanticVersioning" Version="2.0.2" IncludeAssets="compile"/>
+    </ItemGroup>
+</Project>

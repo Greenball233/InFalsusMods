@@ -1,0 +1,26 @@
+{
+  "Id": "ChromaticIsolation-Yellow",
+  "Icon": "ChromaticIsolation-Yellow",
+  "Tier": 1,
+  "Name": {
+    "English": "Range Chromatic Isolation: Yellow",
+    "Japanese": "範囲色彩隔離：黄",
+    "Korean": "범위 색채 격리: 노랑",
+    "SimplifiedChinese": "范围色彩隔离：黄色",
+    "TraditionalChinese": "範圍色彩隔離：黃色"
+  },
+  "Description": {
+    "English": "While in this card's range:\nIf the opponent's card this phase is not Yellow, its total attack becomes zero.",
+    "Japanese": "このカードの範囲内：\nこのフェイズで相手のカードが黄でない場合、その総攻撃力は0になる。",
+    "Korean": "이 카드의 범위 내:\n이번 페이즈에 상대 카드가 노란색이 아니면 총 공격력이 0이 된다.",
+    "SimplifiedChinese": "卡牌范围中：\n对手此阶段的卡牌若非黄色，则其总攻击力归零",
+    "TraditionalChinese": "卡牌範圍中：\n對手此階段的卡牌若非黃色，則其總攻擊力歸零"
+  },
+  "Effects": [
+    {
+      "Effect": "ColorIsolation",
+      "Activation": "WhileInThisCardRange",
+      "Parameter": 2
+    }
+  ]
+}

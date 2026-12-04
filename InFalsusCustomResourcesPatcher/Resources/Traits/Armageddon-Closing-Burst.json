@@ -1,0 +1,26 @@
+{
+  "Id": "Armageddon-Closing-Burst",
+  "Icon": 14,
+  "Tier": 1,
+  "Name": {
+    "English": "Armageddon Closing Burst",
+    "Japanese": "",
+    "Korean": "",
+    "SimplifiedChinese": "",
+    "TraditionalChinese": ""
+  },
+  "Description": {
+    "English": "",
+    "Japanese": "",
+    "Korean": "",
+    "SimplifiedChinese": "",
+    "TraditionalChinese": ""
+  },
+  "Effects": [
+    {
+      "Effect": "DoDamage",
+      "Activation": "WhenDeactivates",
+      "Parameter": 300
+    }
+  ]
+}
