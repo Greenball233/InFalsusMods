@@ -232,6 +232,50 @@ BepInEx/plugins/InFalsusKuukakuPhase4Patch/
 
 ---
 
+## Thunderstore 打包（只打包，不发布）
+
+打包使用 `ThunderPipe.Sdk`（MSBuild SDK）。`Release` 构建结束时，会自动把每个插件打成 Thunderstore 规范的 zip：
+
+```powershell
+dotnet build InFalsusMods.sln -c Release
+```
+
+产物统一输出到仓库根的 `artifacts/thunderstore/`：
+
+```text
+artifacts/thunderstore/
+├─ greenball233-InFalsusCustomResourcesPatcher-0.1.0.zip
+├─ greenball233-InFalsusIotaHacker-0.1.0.zip
+└─ greenball233-InFalsusKuukakuPhase4Patch-0.1.0.zip
+```
+
+每个 zip 包含打包时自动生成的 `manifest.json`、插件 DLL、项目下的 `README.md`，以及存在时的 `icon.png` / `CHANGELOG.md` / `LICENSE`。`InFalsusCustomResourcesPatcher` 还会包含 `Newtonsoft.Json.dll` 和 `Resources/` 下的内容，并保持原有相对路径（`Traits/`、`TraitIcons/` 等），与 Debug 构建复制到游戏目录的结构一致。
+
+### 配置位置
+
+- `Directory.Build.props`
+  - `ThunderstoreTeam`：Thunderstore 团队名
+  - `ThunderPipeOutputDir`：zip 输出目录
+  - `RunThunderPipePackAfterBuild`：仅 `Release` 时为 `true`，Debug 构建不会打包
+  - 公共 `ThunderstorePackageFile`：`README.md` / `icon.png` / `LICENSE` / `CHANGELOG.md`，文件存在才打包
+  - 公共 `ThunderstoreDependency`：`BepInEx-BepInExPack_IL2CPP`
+- 各项目 `.csproj`
+  - `<Sdk Name="ThunderPipe.Sdk" Version="0.1.3"/>`
+  - `Description`：写进 `manifest.json`
+  - `ThunderstoreFile`：要打进包的 DLL 与资源（`Destination` 为空表示放在 zip 根目录）
+  - `ThunderstoreDependency`：额外依赖，例如 `InFalsusIotaHacker` 对 `InFalsusCustomResourcesPatcher` 的硬依赖
+
+### 注意
+
+- `ThunderPipe.Sdk` 是 MSBuild SDK，必须用 `<Sdk Name="ThunderPipe.Sdk" .../>` 引入；写成 `PackageReference` 不会加载它的 targets，`ThunderPipePack` 目标不会存在。
+- 当前使用 `0.1.3`，对应 .NET 8 SDK；仓库 `global.json` 已改为 `8.0.0`（`rollForward: latestMajor`）。如果要升级到 `1.0.0+`，需要 .NET 10 SDK，并把三个 `.csproj` 里的 SDK 版本一起改。
+- **这只影响构建工具链，不影响目标框架**：三个项目仍然是 `net6.0`，产物是 net6 程序集（`TargetFrameworkAttribute` 为 `.NETCoreApp,Version=v6.0`），由 `Directory.Build.props` 的 `TargetFramework` 决定。
+- Thunderstore 发布需要 `icon.png`，在每个项目目录放一个即可被自动打进包；目前仓库里还没有，打包本身不受影响，但正式发布前需要补上。
+- 本仓库没有配置发布：没有设置 `ThunderstoreToken`，`RunThunderPipePublishAfterBuild` 也未开启。
+- `manifest.json` 的版本来自项目的 `<Version>`；发版时记得同步更新依赖中引用的版本，例如 `InFalsusIotaHacker.csproj` 里的 `greenball233-InFalsusCustomResourcesPatcher-0.1.0`。
+
+---
+
 ## 运行依赖关系
 
 - `InFalsusIotaHacker` 在代码中声明了：

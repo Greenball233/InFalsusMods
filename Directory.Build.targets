@@ -1,6 +1,6 @@
 <Project>
 
-    <Target Name="CopyOutputToFolder" AfterTargets="Build">
+    <Target Name="CopyOutputToFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
         <!-- 确保目标文件夹存在，DestinationFolder 属性也会自动创建，但显式创建更稳妥 -->
         <MakeDir Directories="$(DllOutputDest)" Condition="!Exists('$(DllOutputDest)')"/>
 
@@ -13,8 +13,7 @@
         <Copy SourceFiles="@(OutputFilesToCopy)" DestinationFolder="$(DllOutputDest)" SkipUnchangedFiles="true"/>
     </Target>
 
-    <Target Name="CopyDirectoryRecursive" AfterTargets="Build"
-            Condition="Exists('$(ResourcesSource)')">
+    <Target Name="CopyDirectoryRecursive" AfterTargets="Build" Condition="Exists('$(ResourcesSource)') And '$(Configuration)' == 'Debug'">
         <!-- 递归收集源目录下所有文件 -->
         <ItemGroup>
             <FilesToCopy Include="$(ResourcesSource)\**\*.*"/>

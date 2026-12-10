@@ -2,6 +2,11 @@
     <Import Project="ProjectSettings.props"/>
 
     <PropertyGroup>
+        <!--
+            三个插件的目标框架必须保持 net6.0（游戏 / BepInEx 6 使用 net6）。
+            global.json 里的 8.0.x 只是构建与打包用的 SDK 工具链，不会改变这里的 TFM：
+            产物仍是 .NETCoreApp,Version=v6.0。
+        -->
         <TargetFramework>net6.0</TargetFramework>
         <LangVersion>latest</LangVersion>
         <Nullable>disable</Nullable>
@@ -114,5 +119,33 @@
     <ItemGroup>
         <PackageReference Include="HarmonyX" Version="2.10.2" IncludeAssets="compile"/>
         <PackageReference Include="SemanticVersioning" Version="2.0.2" IncludeAssets="compile"/>
+    </ItemGroup>
+
+    <!--
+        Thunderstore 打包（ThunderPipe.Sdk）
+        注意：ThunderPipe.Sdk 是 MSBuild SDK，必须用 <Sdk Name="ThunderPipe.Sdk" .../> 引入，
+        PackageReference 不会加载它的 Sdk.props / Sdk.targets。
+        各项目的 csproj 中负责声明 Name / Description / 需要打进包的文件与依赖。
+    -->
+    <PropertyGroup>
+        <ThunderstoreTeam Condition="'$(ThunderstoreTeam)' == ''">greenball233</ThunderstoreTeam>
+        <BepInExThunderstoreVersion Condition="'$(BepInExThunderstoreVersion)' == ''">6.0.788</BepInExThunderstoreVersion>
+
+        <!-- 只在 Release 构建时自动打包，Debug 构建保持只复制到游戏目录 -->
+        <RunThunderPipePackAfterBuild Condition="'$(Configuration)' == 'Release'">true</RunThunderPipePackAfterBuild>
+
+        <!-- 所有插件的 zip 统一输出到仓库根的 artifacts/thunderstore/ -->
+        <ThunderPipeOutputDir Condition="'$(ThunderPipeOutputDir)' == ''">$(MSBuildThisFileDirectory)artifacts\thunderstore\</ThunderPipeOutputDir>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <!-- 元数据文件：只有存在时才打包，避免缺少 icon.png 时打包直接报错 -->
+        <ThunderstorePackageFile Include="$(MSBuildProjectDirectory)\README.md" Condition="Exists('$(MSBuildProjectDirectory)\README.md')"/>
+        <ThunderstorePackageFile Include="$(MSBuildProjectDirectory)\CHANGELOG.md" Condition="Exists('$(MSBuildProjectDirectory)\CHANGELOG.md')"/>
+        <ThunderstorePackageFile Include="$(MSBuildProjectDirectory)\icon.png" Condition="Exists('$(MSBuildProjectDirectory)\icon.png')"/>
+        <ThunderstorePackageFile Include="$(MSBuildProjectDirectory)\LICENSE" Condition="Exists('$(MSBuildProjectDirectory)\LICENSE')"/>
+
+        <!-- 所有插件都依赖 BepInEx IL2CPP 包 -->
+        <ThunderstoreDependency Include="BepInEx-BepInExPack_IL2CPP" Version="$(BepInExThunderstoreVersion)"/>
     </ItemGroup>
 </Project>
