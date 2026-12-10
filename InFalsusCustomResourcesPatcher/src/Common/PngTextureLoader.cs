@@ -24,7 +24,7 @@ namespace InFalsusCustomResourcesPatcher.Common;
 public static class PngTextureLoader
 {
     private const int MaxDimension = 16384;
-    private const long MaxPixels = 16_777_216; // 4096 * 4096
+    private const long MaxPixels = 67_108_864; // 8192 * 8192，兼容 6500x8186 立绘输入
 
     private static readonly byte[] Signature = { 137, 80, 78, 71, 13, 10, 26, 10 };
 

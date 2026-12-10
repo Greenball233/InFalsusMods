@@ -80,12 +80,21 @@
             <HintPath>$(GameDir)\BepInEx\interop\Unity.ResourceManager.dll</HintPath>
             <Private>false</Private>
         </Reference>
+        <Reference Include="Game">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.dll</HintPath>
+            <Aliases>GameAssembly</Aliases>
+            <Private>false</Private>
+        </Reference>
         <Reference Include="Game.Common">
             <HintPath>$(GameDir)\BepInEx\interop\Game.Common.dll</HintPath>
             <Private>false</Private>
         </Reference>
         <Reference Include="Game.Data">
             <HintPath>$(GameDir)\BepInEx\interop\Game.Data.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Game.Input">
+            <HintPath>$(GameDir)\BepInEx\interop\Game.Input.dll</HintPath>
             <Private>false</Private>
         </Reference>
         <Reference Include="Game.UI.Common">

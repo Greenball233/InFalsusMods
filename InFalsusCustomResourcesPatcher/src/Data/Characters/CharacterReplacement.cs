@@ -1,0 +1,44 @@
+using ifapp.Game.Data;
+using Str;
+using UnityEngine;
+
+namespace InFalsusCustomResourcesPatcher.Data.Characters;
+
+/// <summary>
+/// 一个角色的显示替换数据。
+///
+/// 文件约定：
+/// - Characters/&lt;角色&gt;.txt 第一行 = 名字，空文件 = 空名字；
+/// - Characters/&lt;角色&gt;.png = 主界面 / 结算左侧立绘；
+/// - CardAvatars/&lt;角色&gt;.txt 第一行 = 卡牌界面角色名；
+/// - CardAvatars/&lt;角色&gt;.png = 卡牌界面角色头像。
+/// </summary>
+public sealed class CharacterReplacement
+{
+    public CharacterIdentifier Character { get; set; }
+
+    public Strings.Key StringKey { get; set; }
+
+    public Strings.Key UpperStringKey { get; set; }
+
+    public bool HasHubName { get; set; }
+
+    public string HubName { get; set; }
+
+    public bool HasCardName { get; set; }
+
+    public string CardName { get; set; }
+
+    public Texture2D Standing { get; set; }
+
+    public Texture2D CardAvatar { get; set; }
+
+    // 目录结构不再提供逐角色层配置；立绘默认用第 0 层并隐藏其它层。
+    public int StandingLayer => 0;
+
+    public bool HideOtherStandingLayers => true;
+
+    public bool HasStanding => Standing != null;
+
+    public bool HasCardAvatar => CardAvatar != null;
+}

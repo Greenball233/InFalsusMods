@@ -28,7 +28,8 @@ TODO: 自定义 Encounter与LootTable、Recipe、Card 种类、剧情
 | 自定义卡面 / `CardArtMapping` | ❌ 未实现 | 见 `todo/Recipe.md` |
 | Recipe 解锁 / 可见性控制 | ❌ 未实现 | 见 `todo/Recipe.md`、`todo/UnlockScenario.md` |
 | 自定义 Iota 种类追加 | ❌ 未实现 | 不能向 `RecipeSpecificationDetails.sparseIotas` 追加 |
-| 自定义角色 / 独立视觉角色 | ❌ 未实现 | 见 `todo/Character.md` |
+| 角色显示替换 | ✅ 已实现 | 从 `Characters/<角色>.txt/.png`、`CardAvatars/<角色>.txt/.png` 读取；替换五个槽位的名字、主界面/结算左侧立绘、卡牌头像 |
+| 新增独立角色 / 新 `CharacterIdentifier` | ❌ 未实现 | 见 `todo/Character.md` |
 | 自定义剧情 / 章节 | ❌ 未实现 / 未确认 | 见 `todo/UnlockScenario.md` |
 
 > “未实现”的部分当前只有静态调查文档，没有可用的运行时注入代码。
@@ -146,6 +147,71 @@ Resources/TraitIcons/<图标字符串 Id>/
 - Material 结构导出：`MaterialDumpUtil`
 - 过滤 ManualLogSource 的磁盘日志：`FilteredDiskLogListener`
 
+### 6. 角色显示替换
+
+只替换现有五个槽位：`Nia` / `Mei` / `Ayame` / `Iris` / `Story`。
+
+```text
+Resources/
+├─ Characters/
+│  ├─ Nia.txt
+│  ├─ Nia.png
+│  ├─ Mei.txt
+│  ├─ Mei.png
+│  └─ ...
+└─ CardAvatars/
+   ├─ Nia.txt
+   ├─ Nia.png
+   └─ ...
+```
+
+- `Characters/*.txt`：主界面 / 非卡牌语境名字；空文件表示空名字；文件不存在表示不替换。
+- `CardAvatars/*.txt`：卡牌界面专用名字，与 `Characters` 完全独立。
+- `Characters/*.png`：主界面 / 结算界面左侧立绘。
+- `CardAvatars/*.png`：卡牌界面角色头像。
+
+逆向确认：
+
+```text
+立绘：
+  Nia / Mei        2048x2048 DXT5
+  Ayame / Iris / Story  4096x4096 BC7
+  输入比例 6500:8186，使用时拉伸成正方形
+
+卡牌头像：
+  五个槽位 Nia / Mei / Ayame / Iris / Story
+  256x256 DXT5
+  输入比例 1:1
+```
+
+替换内容：
+
+- 角色名：`Strings.Get` 按上下文替换；`Characters` 名字用于主界面/非卡牌，`CardAvatars` 名字只用于卡牌界面。
+- 主界面左侧立绘 + 结算界面左侧立绘：替换
+  `StandingCharacterContainerAssets.CharacterToStandingSpritePrefab` 的前五个槽位。
+- 卡牌界面角色头像：替换
+  `RecipeSelectedLayerMaterials.characterIconMaterials` 的五个槽位。
+
+不处理：
+
+- 新增 `CharacterIdentifier`
+- 卡面大图 / `CardArtMapping`
+- Encounter 头像 / `CharacterUniversalIconMapping`
+- 剧情正文、语音、技能、Recipe、Encounter、存档
+
+实现使用 `GlobalAssetOverride<T>` 管理副本和兜底：
+`Get(current)` 取出副本，调用方直接修改，失效时自动找新原资源并原地重建。
+Addressables 重新加载后不会直接修改游戏原始资源。
+
+相关代码：
+
+- `src/Data/Characters/CharacterReplacementCatalog.cs`
+- `src/Data/Characters/CharacterReplacementUtil.cs`
+- `src/Data/Characters/CharacterReplacementPatches.cs`
+- `src/Data/Common/GlobalAssetOverride.cs`
+- `src/Common/Il2CppArrayUtil.cs`
+- `src/Common/MaterialTextureUtil.cs`
+
 ---
 
 ## 未实现功能
@@ -227,9 +293,11 @@ Resources/TraitIcons/<图标字符串 Id>/
 
 当前 `IotaUtil.Make` 只能使用已有 `BaseIotaId` 创建实例。
 
-### 6. 自定义角色
+### 6. 新增独立角色 / 新 `CharacterIdentifier`
 
 对应文档：`todo/Character.md`
+
+> 现有五个可玩角色的显示替换已经实现；这里列的是“新增角色值”仍然未实现的部分。
 
 未实现：
 
@@ -275,6 +343,8 @@ InFalsusCustomResourcesPatcher/
 ├─ Resources/                   构建时复制到插件输出目录
 │  ├─ Traits/
 │  ├─ TraitIcons/
+│  ├─ Characters/
+│  ├─ CardAvatars/
 │  └─ Reference/
 ├─ todo/                        尚未实现功能的调查文档
 ├─ bin/
@@ -289,7 +359,7 @@ InFalsusCustomResourcesPatcher/
 在仓库根目录构建：
 
 ```powershell
-dotnet build InFalsusIotaHacker.sln
+dotnet build InFalsusMods.sln
 ```
 
 输出目录：

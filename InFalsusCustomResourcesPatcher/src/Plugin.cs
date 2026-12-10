@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using InFalsusCustomResourcesPatcher.Compatibility;
+using InFalsusCustomResourcesPatcher.Data.Characters;
 using InFalsusCustomResourcesPatcher.Data.Traits;
 using InFalsusCustomResourcesPatcher.Data.Utils;
 using InFalsusCustomResourcesPatcher.Diagnostics;
@@ -31,15 +32,19 @@ public class Plugin : BasePlugin
         Harmony harmony = new Harmony(bepInPlugin.GUID);
         CustomSongDetourBridge.Init(harmony);
         TraitIconUtil.Init(harmony);
+        CharacterReplacementCatalog.Init();
+        CharacterReplacementUtil.Init(harmony);
         BaseListener.RegisterAllListeners(harmony);
         BaseListener.Listen<AssetLoadListener>(() =>
         {
             TraitIdRegistry.CaptureVanillaTraits();
             TraitIconUtil.CaptureVanillaTraitIconCount();
+            CharacterReplacementUtil.Refresh();
         });
         BaseListener.Listen<AssetLoadListener>(CardUtil.LogAllCardBases);
         BaseListener.Listen<AfterSaveAndAssetListener>(() =>
         {
+            CharacterReplacementUtil.Refresh();
             if (!CustomTraitUtil.Refresh())
             {
                 Log.LogError("无法初始化自定义Trait");

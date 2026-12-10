@@ -3,6 +3,7 @@ using HarmonyLib;
 using ifapp.Game.UI.Common;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InFalsusCustomResourcesPatcher.Common;
+using InFalsusCustomResourcesPatcher.Data.Common;
 using Newtonsoft.Json;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -14,8 +15,6 @@ namespace InFalsusCustomResourcesPatcher.Data.Traits;
 /// </summary>
 public static class TraitIconUtil
 {
-    private static readonly int MainTexField = Shader.PropertyToID("_MainTex");
-
     /// <summary>所有 TraitIcon 材质使用的 Shader。</summary>
     public const string ShaderName = "Unlit/StenciledUnlitSpriteVertexColorMaskable";
 
@@ -30,10 +29,11 @@ public static class TraitIconUtil
     /// </summary>
     private static TraitIconAssets EnsureCustomTraitIconAssets()
     {
-        if (_customTraitIconAssets == null && _originalTraitIconAssets != null)
+        if (_originalTraitIconAssets != null)
         {
             CaptureVanillaTraitIconCount(_originalTraitIconAssets);
-            _customTraitIconAssets = CreateCustomTraitIconAssets(_originalTraitIconAssets);
+
+            AssetsOverride.Get(_originalTraitIconAssets);
         }
 
         return _customTraitIconAssets;
@@ -43,14 +43,6 @@ public static class TraitIconUtil
     /// 不能修改游戏原始 ScriptableObject。这里创建一份新的 TraitIconAssets，
     /// 并逐个字段深拷贝其中的数组，保证后续扩写自定义图标时不会动到本体。
     /// </summary>
-    private static TraitIconAssets CreateCustomTraitIconAssets(TraitIconAssets source)
-    {
-        TraitIconAssets copy = Object.Instantiate(source);
-        copy.name = source.name + " (Custom)";
-        DeepCopyBaseAssets(source, copy);
-        return copy;
-    }
-
     /// <summary>
     /// 把原始资源的序列化字段深拷贝到副本。
     /// Material 引用本身是 Unity 资产，不能复制；但所有数组都会创建新数组，
@@ -88,16 +80,7 @@ public static class TraitIconUtil
     }
 
     private static Il2CppReferenceArray<Material> CloneMaterials(Il2CppReferenceArray<Material> source)
-    {
-        if (source == null)
-            return null;
-
-        var copy = new Il2CppReferenceArray<Material>(source.Length);
-        for (int i = 0; i < source.Length; i++)
-            copy[i] = source[i];
-
-        return copy;
-    }
+        => Il2CppArrayUtil.Clone(source);
 
     private static Il2CppStructArray<float> CloneFloats(Il2CppStructArray<float> source)
     {
@@ -129,7 +112,7 @@ public static class TraitIconUtil
         // 导致 StartUpScene 协程 NRE、游戏卡死。
         // 这里只查游戏已经加载好的资源，真正的提取交给 TraitIcon._qsA 前缀补丁。
         if (_originalTraitIconAssets == null)
-            _originalTraitIconAssets = Load();
+            Load();
 
         if (_originalTraitIconAssets == null)
             return false;
@@ -300,9 +283,9 @@ public static class TraitIconUtil
         {
             foreach (TraitIconAssets assets in Resources.FindObjectsOfTypeAll<TraitIconAssets>())
             {
-                if (assets != null && !SameAsset(assets, _customTraitIconAssets))
+                if (assets != null && !AssetsOverride.IsReplacement(assets))
                 {
-                    _originalTraitIconAssets = assets;
+                    AssetsOverride.SetOriginal(assets);
                     CaptureVanillaTraitIconCount(assets);
                     return assets;
                 }
@@ -347,11 +330,11 @@ public static class TraitIconUtil
             return null;
         }
 
-        var material = new Material(shader)
-        {
-            name = name,
-            renderQueue = 3000
-        };
+        var material = MaterialTextureUtil.CreateWithTexture(
+            shader,
+            mainTexture,
+            name,
+            renderQueue: 3000);
 
         // material.SetFloat("_Lowiro_MaskingParameterIndex", 0f);
         // material.SetFloat("_Lowiro_AlphaMaskThreshold", 0f);
@@ -365,8 +348,6 @@ public static class TraitIconUtil
         // material.SetVector("_Lowiro_AlphaMaskTexture_ST", new Vector4(1f, 1f, 0f, 0f));
 
         // _MainTex_TexelSize / _MainTex_HDR 会在设置纹理后由 Unity 自动更新。
-        material.SetTexture(MainTexField, mainTexture);
-
         return material;
     }
 
@@ -997,20 +978,21 @@ public static class TraitIconUtil
     private static Il2CppReferenceArray<Material> ExpandMaterials(
         Il2CppReferenceArray<Material> source,
         int newLength)
-    {
-        int oldLength = source?.Length ?? 0;
-        if (source != null && oldLength >= newLength)
-            return source;
+        => Il2CppArrayUtil.Expand(source, newLength);
 
-        var result = new Il2CppReferenceArray<Material>(newLength);
-        for (int i = 0; i < oldLength; i++)
-            result[i] = source[i];
+    // 注意：这里的副本生命周期不能直接套用 GlobalAssetOverride。
+    // Addressables 卸载 bundle 时会连依赖材质一起卸载，所以必须把新本体原地深拷贝到
+    // 同一个 _customTraitIconAssets，保持已引用副本的 TraitIcon 不失效；
+    // 同时 _originalTraitIconAssets 只在 Load / PatchTraitIcon / CaptureVanillaTraitIconCount
+    // 等特定时机读取，不能由通用替换器随意改写。
+    private static readonly GlobalAssetOverride<TraitIconAssets> AssetsOverride =
+        new(DeepCopyBaseAssets,
+            " (Custom)",
+            reuseReplacement: true,
+            isUsable: HasValidBaseMaterials, findOriginal: FindLoadedOriginal);
 
-        return result;
-    }
-
-    private static TraitIconAssets _originalTraitIconAssets = null;
-    private static TraitIconAssets _customTraitIconAssets = null;
+    private static TraitIconAssets _originalTraitIconAssets => AssetsOverride.Original;
+    private static TraitIconAssets _customTraitIconAssets => AssetsOverride.Replacement;
 
     private static readonly List<TraitIconTextureSet> _pendingIcons = new();
 
@@ -1041,31 +1023,16 @@ public static class TraitIconUtil
         // TraitIconAssets 会随 Addressables 场景依赖一起卸载/重新加载。资源重新加载后，
         // 副本里的原生材质引用会失效，表现为所有原生图标退回 prefab 默认材质。
         // 检测到新的原始实例时，把本体深拷贝到同一个副本里，并补回自定义图标。
-        if (current != null)
-        {
-            bool isOurCopy = SameAsset(current, _customTraitIconAssets);
-            bool isKnownOriginal = SameAsset(current, _originalTraitIconAssets);
-            bool copyUsable = _customTraitIconAssets != null
-                              && HasValidBaseMaterials(_customTraitIconAssets)
-                              && HasAllAppliedIcons(_customTraitIconAssets);
+        // 从 GlobalAssetOverride 取出可用副本；失效时它会自动找新原资源并原地重建。
+        TraitIconAssets assets = current != null
+            ? AssetsOverride.Get(current)
+            : AssetsOverride.EnsureReplacement();
 
-            if (!isOurCopy)
-            {
-                if (!isKnownOriginal || !copyUsable)
-                    RebuildCustomTraitIconAssets(current);
-            }
-            else if (!HasValidBaseMaterials(current))
-            {
-                TraitIconAssets freshOriginal = FindLoadedOriginal();
-                if (freshOriginal != null && !SameAsset(freshOriginal, current))
-                    RebuildCustomTraitIconAssets(freshOriginal);
-            }
-        }
-
-        if (_customTraitIconAssets != null && HasAppliedIconDefinitions() &&
-            !HasAllAppliedIcons(_customTraitIconAssets))
+        if (assets != null)
         {
-            RestoreAppliedIcons();
+            // 深拷贝后 applied 图标不会自动回来，直接在 Get 返回的副本上补回。
+            if (HasAppliedIconDefinitions() && !HasAllAppliedIcons(assets))
+                RestoreAppliedIcons();
         }
 
         if (HasPendingIconDefinitions() || _pendingIcons.Count > 0)
@@ -1090,17 +1057,21 @@ public static class TraitIconUtil
     /// </summary>
     private static void RebuildCustomTraitIconAssets(TraitIconAssets source)
     {
-        if (source == null || SameAsset(source, _customTraitIconAssets))
+        if (source == null || AssetsOverride.IsReplacement(source))
             return;
 
-        bool changed = !SameAsset(source, _originalTraitIconAssets);
+        bool changed = !AssetsOverride.IsOriginal(source);
         CaptureVanillaTraitIconCount(source);
-        _originalTraitIconAssets = source;
 
-        if (_customTraitIconAssets == null)
-            _customTraitIconAssets = CreateCustomTraitIconAssets(source);
-        else
-            DeepCopyBaseAssets(source, _customTraitIconAssets);
+        TraitIconAssets assets = AssetsOverride.Get(source);
+        if (assets == null)
+        {
+            Plugin.Instance?.Log.LogError("重建 TraitIconAssets 副本失败");
+            return;
+        }
+
+        if (HasAppliedIconDefinitions() && !HasAllAppliedIcons(assets))
+            RestoreAppliedIcons();
 
         if (changed)
         {
@@ -1117,7 +1088,7 @@ public static class TraitIconUtil
         {
             foreach (TraitIconAssets assets in Resources.FindObjectsOfTypeAll<TraitIconAssets>())
             {
-                if (assets == null || SameAsset(assets, _customTraitIconAssets))
+                if (assets == null || AssetsOverride.IsReplacement(assets))
                     continue;
 
                 if (HasValidBaseMaterials(assets))

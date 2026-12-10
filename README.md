@@ -14,7 +14,7 @@
 
 | 项目 | 插件 GUID | 依赖 | 说明 |
 |---|---|---|---|
-| [`InFalsusCustomResourcesPatcher`](InFalsusCustomResourcesPatcher/README.md) | `com.greenball233.customresourcespatcher` | 无 | 自定义 Trait / Trait 图标、存档与卡牌/Iota 工具、监听器基础设施 |
+| [`InFalsusCustomResourcesPatcher`](InFalsusCustomResourcesPatcher/README.md) | `com.greenball233.customresourcespatcher` | 无 | 自定义 Trait / Trait 图标、角色显示替换、存档与卡牌/Iota 工具、监听器基础设施 |
 | [`InFalsusIotaHacker`](InFalsusIotaHacker/README.md) | `com.greenball233.iotahacker` | 硬依赖 `InFalsusCustomResourcesPatcher` | 根据配置生成 Iota 库存、追加 Trait、发放卡牌 |
 | [`InFalsusKuukakuPhase4Patch`](InFalsusKuukakuPhase4Patch/README.md) | `com.greenball233.kuukakupatch` | 无 | 跳过故事模式 Kuukaku 第四阶段把玩家 HP 置 0 的特判 |
 
@@ -49,7 +49,7 @@ InFalsusIotaHacker/
 ├─ Directory.Build.targets       全局 NuGet 依赖与构建后复制
 ├─ ProjectSettings.props         本地游戏路径（gitignored）
 ├─ global.json                   .NET SDK 版本
-└─ InFalsusIotaHacker.sln
+└─ InFalsusMods.sln
 ```
 
 每个项目都把自己的源码放在项目内的 `src/` 中，与 `bin/`、`obj/`、`Resources/` 等目录分开。
@@ -80,7 +80,7 @@ MSBuild 会自动在仓库根目录查找并导入 `Directory.Build.props`，因
   - `ResourcesDest=$(DllOutputDest)`
 - 统一引用：
   - BepInEx：`BepInEx.Core`、`BepInEx.Unity.IL2CPP`、`Il2CppInterop.Runtime`
-  - 游戏 interop：`Game.Data`、`Game.Common`、`Game.UI.Common`、`Game.NovelEngine`、`Str`
+  - 游戏 interop：`Game`（别名 `GameAssembly`）、`Game.Data`、`Game.Common`、`Game.UI.Common`、`Game.NovelEngine`、`Game.Input`、`Str`
   - Unity / Il2Cpp：`Il2Cppmscorlib`、`Il2CppSystem`、`UnityEngine.*`、`Unity.Addressables` 等
   - `MemoryPack`
 

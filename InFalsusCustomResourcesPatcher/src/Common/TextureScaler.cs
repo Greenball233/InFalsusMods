@@ -5,7 +5,7 @@ namespace InFalsusCustomResourcesPatcher.Common;
 
 public static class TextureScaler
 {
-    public static Texture2D ScaleTo(this Texture2D source, int targetWidth, int targetHeight)
+    public static Texture2D ScaleTo(this Texture2D source, int targetWidth, int targetHeight, TextureFormat? newFormat = null)
     {
         if (!source) return source;
         if (source.width == targetWidth && source.height == targetHeight) return CopyTexture(source);
@@ -25,7 +25,8 @@ public static class TextureScaler
 
             Graphics.Blit(source, rt);
 
-            var outFmt = IsCompressed(source.format) ? TextureFormat.RGBA32 : source.format;
+            var baseFmt = newFormat ?? source.format;
+            var outFmt = IsCompressed(baseFmt) ? TextureFormat.RGBA32 : baseFmt;
             Texture2D result = new Texture2D(targetWidth, targetHeight, outFmt, false);
             // 这里从RenderTexture.active里读
             result.ReadPixels(new Rect(0, 0, targetWidth, targetHeight), 0, 0);

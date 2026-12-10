@@ -7,6 +7,10 @@
    - 2.1 `RecipeDetails.Character` 绑定
    - 2.2 角色技能等级 / 技能点解锁
 
+> 当前实现状态：**只替换现有五个槽位的显示内容**（名字、主界面/结算左侧立绘、卡牌头像）已经实现，见
+> `README.md` 的「角色显示替换」和 `Resources/Characters/README.md`、`Resources/CardAvatars/README.md`。
+> 本文下面的“新增独立视觉角色”仍然未实现。
+
 结论先行：
 
 - **复用现有角色做“自定义 NPC / 自定义剧情角色”**：可行，风险低。
