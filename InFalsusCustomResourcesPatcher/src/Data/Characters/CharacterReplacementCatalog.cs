@@ -1,5 +1,7 @@
 using ifapp.Game.Data;
 using InFalsusCustomResourcesPatcher.Common;
+using InFalsusCustomResourcesPatcher.Data.Utils;
+using Newtonsoft.Json.Linq;
 using Str;
 using UnityEngine;
 using Object = UnityEngine.Object;
@@ -91,7 +93,10 @@ public static class CharacterReplacementCatalog
     /// <summary>
     /// 主界面 / 非卡牌语境的名字，来自 Characters/*.txt。
     /// </summary>
-    public static bool TryGetHubName(Strings.Key key, out string name)
+    public static bool TryGetHubName(
+        Strings.Key key,
+        Strings.Localization localization,
+        out string name)
     {
         name = null;
 
@@ -101,7 +106,7 @@ public static class CharacterReplacementCatalog
             if (!ReplacementsByKey.TryGetValue(key, out replacement) || !replacement.HasHubName)
                 return false;
 
-            name = replacement.HubName ?? "";
+            name = ResolveName(replacement.HubNames, localization);
             return true;
         }
     }
@@ -109,7 +114,10 @@ public static class CharacterReplacementCatalog
     /// <summary>
     /// 卡牌语境的角色名，来自 CardAvatars/*.txt。
     /// </summary>
-    public static bool TryGetCardName(Strings.Key key, out string name)
+    public static bool TryGetCardName(
+        Strings.Key key,
+        Strings.Localization localization,
+        out string name)
     {
         name = null;
 
@@ -119,12 +127,15 @@ public static class CharacterReplacementCatalog
             if (!ReplacementsByKey.TryGetValue(key, out replacement) || !replacement.HasCardName)
                 return false;
 
-            name = replacement.CardName ?? "";
+            name = ResolveName(replacement.CardNames, localization);
             return true;
         }
     }
 
-    public static bool TryGetHubName(CharacterIdentifier character, out string name)
+    public static bool TryGetHubName(
+        CharacterIdentifier character,
+        Strings.Localization localization,
+        out string name)
     {
         name = null;
 
@@ -134,9 +145,27 @@ public static class CharacterReplacementCatalog
             if (!Replacements.TryGetValue(character, out replacement) || !replacement.HasHubName)
                 return false;
 
-            name = replacement.HubName ?? "";
+            name = ResolveName(replacement.HubNames, localization);
             return true;
         }
+    }
+
+    private static string ResolveName(
+        IReadOnlyDictionary<Strings.Localization, string> names,
+        Strings.Localization localization)
+    {
+        if (localization == Strings.Localization.Unset)
+            localization = Strings.Localization.English;
+
+        if (names.TryGetValue(localization, out string name) &&
+            !string.IsNullOrWhiteSpace(name))
+            return name;
+
+        if (names.TryGetValue(Strings.Localization.English, out name) &&
+            !string.IsNullOrWhiteSpace(name))
+            return name;
+
+        return names.Values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? "";
     }
 
     public static bool TryGet(
@@ -179,29 +208,78 @@ public static class CharacterReplacementCatalog
 
         try
         {
-            string[] lines = File.ReadAllLines(file);
-            string name = lines.Length > 0 ? lines[0].Trim() : "";
+            Dictionary<Strings.Localization, string> names = ParseLocalizedNames(file);
 
             if (isCardAvatar)
             {
                 replacement.HasCardName = true;
-                replacement.CardName = name;
+                replacement.CardNames = names;
             }
             else
             {
                 replacement.HasHubName = true;
-                replacement.HubName = name;
+                replacement.HubNames = names;
             }
 
             Plugin.Instance?.Log.LogInfo(
                 $"{(isCardAvatar ? "卡牌角色名" : "主界面角色名")}替换 " +
-                $"{replacement.Character}: \"{name}\" ({Path.GetFileName(file)})");
+                $"{replacement.Character}: " +
+                $"{string.Join(", ", names.Select(pair => $"{pair.Key}={pair.Value}"))} " +
+                $"({Path.GetFileName(file)})");
         }
         catch (Exception e)
         {
             Plugin.Instance?.Log.LogError($"读取角色名失败: {file}");
             Plugin.Instance?.Log.LogError(e);
         }
+    }
+
+    /// <summary>
+    /// 名字文件允许两种格式：
+    /// 1. JSON object，字段和 LocalizedTextConverter 一致（English/Japanese/...）；
+    /// 2. 普通文本，取第一行作为所有语言的名字。
+    /// </summary>
+    private static Dictionary<Strings.Localization, string> ParseLocalizedNames(string file)
+    {
+        string text = File.ReadAllText(file);
+
+        try
+        {
+            JObject json = JObject.Parse(text);
+            DynamicStringMapping.TextMappingValues values =
+                LocalizedTextConverter.ToTextMappingValues(json);
+
+            if (values != null)
+            {
+                return new Dictionary<Strings.Localization, string>
+                {
+                    [Strings.Localization.English] = values.English ?? "",
+                    [Strings.Localization.Japanese] = values.Japanese ?? "",
+                    [Strings.Localization.Korean] = values.Korean ?? "",
+                    [Strings.Localization.ChineseTC] = values.TraditionalChinese ?? "",
+                    [Strings.Localization.ChineseSC] = values.SimplifiedChinese ?? ""
+                };
+            }
+        }
+        catch
+        {
+            // 不是 JSON object，按普通文本处理。
+        }
+
+        string firstLine = text
+            .Replace("\r\n", "\n")
+            .Replace('\r', '\n')
+            .Split('\n')[0]
+            .Trim();
+
+        return new Dictionary<Strings.Localization, string>
+        {
+            [Strings.Localization.English] = firstLine,
+            [Strings.Localization.Japanese] = firstLine,
+            [Strings.Localization.Korean] = firstLine,
+            [Strings.Localization.ChineseTC] = firstLine,
+            [Strings.Localization.ChineseSC] = firstLine
+        };
     }
 
     private static void LoadPngFile(string file, bool isCardAvatar)

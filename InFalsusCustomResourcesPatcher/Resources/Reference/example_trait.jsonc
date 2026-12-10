@@ -59,8 +59,8 @@
   //   CriticalDamageOverride   // [持续型] 暴击伤害倍率 = (x + x_0) / 100。注意，这里抛弃了基础值5。明锐聚焦用了一次，描述里的300%=(2000 / 100) / 基础 - 1
   //   PowerDecreaseOther       // [持续型] 对方攻击力 = 基础 / (100 + x_s)%。描述的时候直接写x%
   //   FortitudeDecreaseOther   // [持续型] 对方防御力 = 基础 / (100 + x_s)%。描述的时候直接写x%
-  //   DoDamage                 // [瞬间型] 造成伤害，伤害大小 = 最终攻击力 * x%。作用时机以及次数由Activation决定。
-  //   DoHeal                   // [瞬间型] 回复自身，回复血量 = 最大HP * x%。作用时机以及次数由Activation决定。
+  //   DoDamage                 // [瞬间型] 造成伤害，伤害大小 = 最终攻击力 * x‱。作用时机以及次数由Activation决定。
+  //   DoHeal                   // [瞬间型] 回复自身，回复血量 = 最大HP * x‱。作用时机以及次数由Activation决定。
   //
   // Activation 可以是数字或 TraitActivationCondition 枚举名。
   // Effect 与 Activation 的持续型/瞬间型类型要匹配，否则无效。

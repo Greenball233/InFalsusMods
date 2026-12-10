@@ -23,11 +23,13 @@ public sealed class CharacterReplacement
 
     public bool HasHubName { get; set; }
 
-    public string HubName { get; set; }
+    public IReadOnlyDictionary<Strings.Localization, string> HubNames { get; set; } =
+        new Dictionary<Strings.Localization, string>();
 
     public bool HasCardName { get; set; }
 
-    public string CardName { get; set; }
+    public IReadOnlyDictionary<Strings.Localization, string> CardNames { get; set; } =
+        new Dictionary<Strings.Localization, string>();
 
     public Texture2D Standing { get; set; }
 

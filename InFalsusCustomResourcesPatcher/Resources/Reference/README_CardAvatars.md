@@ -20,6 +20,26 @@ CardAvatars/
 - `png`：卡牌界面角色头像。
 - 卡牌名字与 `Characters/<角色>.txt` 完全独立，不会互相覆盖。
 
+### 名字格式
+
+优先尝试 JSON object：
+
+```json
+{
+  "English": "Nia",
+  "Japanese": "ニア",
+  "Korean": "니아",
+  "TraditionalChinese": "妮亞",
+  "SimplifiedChinese": "妮亚"
+}
+```
+
+JSON 解析失败时，读第一行作为名字，所有语言使用同一个字符串：
+
+```text
+Nia
+```
+
 ## 卡牌头像参数
 
 逆向确认 `RecipeSelectedLayerMaterials.characterIconMaterials` 的五个槽位：

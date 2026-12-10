@@ -12,7 +12,7 @@ namespace InFalsusCustomResourcesPatcher.Compatibility;
 internal static class CustomSongTransitionCompat
 {
     private static readonly Assembly CustomSongAssembly =
-        TypeResolver.GetPluginAssembly("RedDragon.CustomSong");
+        CustomSongDetourBridge.FindCustomSongAssembly();
 
     private static readonly Type ResultsSkipType =
         TypeResolver.Find(CustomSongAssembly, "CustomSong.Auto.ResultsSkip");

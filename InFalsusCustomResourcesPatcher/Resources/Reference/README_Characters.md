@@ -20,6 +20,28 @@ Characters/
 - `png`：立绘贴图。
 - 卡牌界面的名字由 `CardAvatars/<角色>.txt` 独立控制。
 
+### 名字格式
+
+支持两种格式，优先尝试 JSON object：
+
+```json
+{
+  "English": "Nia",
+  "Japanese": "ニア",
+  "Korean": "니아",
+  "TraditionalChinese": "妮亞",
+  "SimplifiedChinese": "妮亚"
+}
+```
+
+JSON 解析失败时，读第一行作为名字，并让**所有语言使用同一个字符串**：
+
+```text
+Nia
+```
+
+空 txt 表示所有语言的名字都是空字符串。
+
 ## 立绘参数
 
 逆向确认：

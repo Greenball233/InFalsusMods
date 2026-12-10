@@ -115,6 +115,18 @@ public static class SceneTransitionWatcher
         };
     }
 
+    /// <summary>
+    /// CustomSong 自己已经接管 CoreScene._bj 时，由它的 Detour 前缀把场景信息送进来。
+    /// 这条路径不调用 CustomSongTransitionCompat，避免再次触发 CustomSong 的逻辑。
+    /// </summary>
+    public static void NotifyExternal(string from, string to)
+    {
+        if (_filterEnabled && !IsTargetScene(to))
+            return;
+
+        Transitioning?.Invoke(new SceneTransition(from, to, to));
+    }
+
     private static void BeforeTransition(object[] __args)
     {
         try

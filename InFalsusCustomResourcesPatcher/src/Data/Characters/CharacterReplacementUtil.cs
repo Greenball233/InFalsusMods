@@ -31,17 +31,125 @@ namespace InFalsusCustomResourcesPatcher.Data.Characters;
 public static class CharacterReplacementUtil
 {
     private static readonly List<Object> KeepAlive = new();
-    private static readonly Dictionary<int, Material> AppliedStandingMaterials = new();
+    private static readonly Dictionary<int, AppliedStandingMaterial> AppliedStandingMaterials = new();
+    private static readonly Dictionary<CharacterIdentifier, Material> CardAvatarMaterials = new();
+    private static readonly HashSet<int> ClonedStandingContainers = new();
+    private static readonly Dictionary<int, Material> ClonedMaterials = new();
+    private static readonly Dictionary<int, Texture> ClonedTextures = new();
+
+    private sealed class AppliedStandingMaterial
+    {
+        public CharacterIdentifier Character;
+        public Material Material;
+    }
+
+    private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material>
+        CloneMaterials(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material> source)
+    {
+        if (source == null)
+            return null;
+
+        var copy = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material>(
+            source.Length);
+        for (int i = 0; i < source.Length; i++)
+        {
+            Material material = CloneMaterial(source[i]);
+            if (material != null)
+                copy[i] = material;
+        }
+
+        return copy;
+    }
+
+    private static Material CloneMaterial(Material source)
+    {
+        if (source == null)
+            return null;
+
+        int sourceId = source.GetInstanceID();
+        if (ClonedMaterials.TryGetValue(sourceId, out Material cached) &&
+            cached != null)
+        {
+            return cached;
+        }
+
+        Material copy = Object.Instantiate(source);
+        copy.name = source.name;
+        ClonedMaterials[sourceId] = copy;
+        KeepAlive.Add(copy);
+
+        // Material 只复制对象本身还不够，它引用的贴图也来自 bundle；
+        // bundle 卸载时贴图会被销毁，所以这里把贴图也复制一份。
+        foreach (string propertyName in source.GetPropertyNames(MaterialPropertyType.Texture))
+        {
+            Texture texture = source.GetTexture(propertyName);
+            if (texture == null)
+                continue;
+
+            int textureId = texture.GetInstanceID();
+            if (ClonedTextures.TryGetValue(textureId, out Texture cachedTexture) &&
+                cachedTexture != null)
+            {
+                copy.SetTexture(propertyName, cachedTexture);
+                continue;
+            }
+
+            if (texture is Texture2D texture2D)
+            {
+                Texture2D textureCopy = Object.Instantiate(texture2D);
+                textureCopy.name = texture2D.name;
+                copy.SetTexture(propertyName, textureCopy);
+                ClonedTextures[textureId] = textureCopy;
+                KeepAlive.Add(textureCopy);
+            }
+            else
+            {
+                // Cubemap / RenderTexture 等暂不复制，只保持引用。
+                copy.SetTexture(propertyName, texture);
+                ClonedTextures[textureId] = texture;
+                KeepAlive.Add(texture);
+            }
+        }
+
+        return copy;
+    }
+
+    private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color>
+        CloneColors(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color> source)
+    {
+        if (source == null)
+            return null;
+
+        var copy = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Color>(
+            source.Length);
+        for (int i = 0; i < source.Length; i++)
+            copy[i] = source[i];
+        return copy;
+    }
+
+    private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<
+        RecipeSelectedLayerMaterials.ColorPair> CloneColorPairs(
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<
+            RecipeSelectedLayerMaterials.ColorPair> source)
+    {
+        if (source == null)
+            return null;
+
+        var copy = new Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<
+            RecipeSelectedLayerMaterials.ColorPair>(source.Length);
+        for (int i = 0; i < source.Length; i++)
+            copy[i] = source[i];
+        return copy;
+    }
 
     private static GameObject _templateRoot;
 
     private static readonly GlobalAssetOverride<StandingCharacterContainerAssets> StandingOverride =
         new((source, copy) =>
             {
+                // 只复制我们自己会改的数组；其它字段保留本次新加载原资源的引用。
                 copy.CharacterToStandingSpritePrefab =
                     Il2CppArrayUtil.Clone(source.CharacterToStandingSpritePrefab);
-                copy.CharacterToRemembranceBackingMaterials =
-                    Il2CppArrayUtil.Clone(source.CharacterToRemembranceBackingMaterials);
             },
             " (Custom Characters)",
             reuseReplacement: true, isUsable: IsStandingAssetsUsable);
@@ -49,6 +157,9 @@ public static class CharacterReplacementUtil
     private static readonly GlobalAssetOverride<RecipeSelectedLayerMaterials> CardMaterialsOverride =
         new((source, copy) =>
             {
+                // 整个 RecipeSelectedLayerMaterials 的所有数组都深拷贝。
+                // 只拷 characterIconMaterials 时，其它数组仍和原资源共享。
+                // 只复制会改的数组；其它数组保留本次新加载原资源的引用。
                 copy.characterIconMaterials =
                     Il2CppArrayUtil.Clone(source.characterIconMaterials);
             },
@@ -85,22 +196,25 @@ public static class CharacterReplacementUtil
     public static StandingCharacterContainerAssets ResolveStandingAssets(
         StandingCharacterContainerAssets current)
     {
-        if (!CharacterReplacementCatalog.HasStandingReplacements)
-            return current;
-
-        StandingCharacterContainerAssets replacement = StandingOverride.Get(current);
-        if (replacement == null)
-            return current;
-
-        ApplyStandingReplacements(replacement);
-        return replacement;
+        // 不再替换 CharacterToStandingSpritePrefab。
+        // 立绘统一在运行时 StandingCharacterContainer 实例上替换材质，
+        // 避免克隆 prefab / 替换资产表带来的生命周期问题。
+        return current;
     }
 
+    /// <summary>
+    /// 卡牌头像材质直接按 CharacterIdentifier 从原材质复制，
+    /// 不改 RecipeSelectedLayerMaterials 这个 ScriptableObject 本身。
+    /// </summary>
     public static RecipeSelectedLayerMaterials ResolveCardMaterials(
         RecipeSelectedLayerMaterials current)
     {
-        if (!CharacterReplacementCatalog.HasCardAvatarReplacements)
+        if (!CharacterReplacementCatalog.HasCardAvatarReplacements ||
+            current == null ||
+            !HasCompleteCardIcons(current))
+        {
             return current;
+        }
 
         RecipeSelectedLayerMaterials replacement = CardMaterialsOverride.Get(current);
         if (replacement == null)
@@ -110,16 +224,66 @@ public static class CharacterReplacementUtil
         return replacement;
     }
 
+    public static bool TryGetCardAvatarMaterial(
+        RecipeSelectedLayerMaterials materials,
+        CharacterIdentifier character,
+        out Material material)
+    {
+        material = null;
+
+        if (materials == null ||
+            !CharacterReplacementCatalog.TryGet(character, out CharacterReplacement replacement) ||
+            replacement.CardAvatar == null)
+        {
+            return false;
+        }
+
+        var icons = materials.characterIconMaterials;
+        if (icons == null)
+            return false;
+
+        int index = GetCharacterIndex(character, icons.Length);
+        if ((uint)index >= (uint)icons.Length)
+            return false;
+
+        string expectedName = $"CustomCardAvatar_{character}";
+        Material source = icons[index];
+
+        if (source != null && source.name == expectedName)
+        {
+            material = source;
+            return true;
+        }
+
+        if (CardAvatarMaterials.TryGetValue(character, out material) &&
+            material != null &&
+            material.name == expectedName)
+        {
+            return true;
+        }
+
+        material = MaterialTextureUtil.CloneWithTexture(
+            source,
+            replacement.CardAvatar,
+            expectedName);
+        if (material == null)
+            return false;
+
+        CardAvatarMaterials[character] = material;
+        KeepAlive.Add(material);
+        return true;
+    }
+
     /// <summary>
     /// 用当前记录的原资源重建副本。资源重新加载后可主动调用。
     /// </summary>
     public static void Refresh()
     {
         AppliedStandingMaterials.Clear();
-
-        StandingOverride.Refresh();
-        if (StandingOverride.Replacement != null)
-            ApplyStandingReplacements(StandingOverride.Replacement);
+        CardAvatarMaterials.Clear();
+        ClonedStandingContainers.Clear();
+        ClonedMaterials.Clear();
+        ClonedTextures.Clear();
 
         CardMaterialsOverride.Refresh();
         if (CardMaterialsOverride.Replacement != null)
@@ -157,45 +321,50 @@ public static class CharacterReplacementUtil
                 prefabs[index] = custom;
         }
 
-        assets.CharacterToStandingSpritePrefab = prefabs;
-    }
-
-    private static void ApplyCardAvatarReplacements(RecipeSelectedLayerMaterials materials)
-    {
-        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material>
-            icons = materials.characterIconMaterials;
-
-        if (icons == null)
-            return;
-
-        foreach (CharacterReplacement replacement in CharacterReplacementCatalog.All)
+        // 没配置自定义立绘的槽位也复制一份，避免 bundle 卸载后数组里留下
+        // 已销毁的原始 prefab。典型情况是第 6 个 Freya 槽位。
+        for (int i = 0; i < prefabs.Length; i++)
         {
-            if (replacement.CardAvatar == null)
-                continue;
-
-            int index = GetCharacterIndex(replacement.Character, icons.Length);
-            if ((uint)index >= (uint)icons.Length)
-                continue;
-
-            Material source = icons[index];
-            if (source != null &&
-                source.name.StartsWith("CustomCardAvatar_", StringComparison.Ordinal))
+            StandingCharacterContainer original = prefabs[i];
+            if (original == null ||
+                original.name.StartsWith("CustomStanding_", StringComparison.Ordinal))
             {
                 continue;
             }
 
-            Material custom = MaterialTextureUtil.CloneWithTexture(
-                source,
-                replacement.CardAvatar,
-                $"CustomCardAvatar_{replacement.Character}");
-            if (custom == null)
-                continue;
-
-            icons[index] = custom;
-            KeepAlive.Add(custom);
+            StandingCharacterContainer clone = CloneStandingTemplate(original);
+            if (clone != null)
+                prefabs[i] = clone;
         }
 
-        materials.characterIconMaterials = icons;
+        assets.CharacterToStandingSpritePrefab = prefabs;
+    }
+
+    private static StandingCharacterContainer CloneStandingTemplate(
+        StandingCharacterContainer original)
+    {
+        GameObject clone = Object.Instantiate(original.gameObject);
+        clone.name = original.name + " (Custom Characters)";
+        DisableAudioComponents(clone, "立绘模板");
+
+        StandingCharacterContainer container = clone.GetComponent<StandingCharacterContainer>();
+        if (container == null)
+        {
+            Object.Destroy(clone);
+            return null;
+        }
+
+        container.character = original.character;
+
+        EnsureTemplateRoot();
+        clone.transform.SetParent(_templateRoot.transform, false);
+
+        int instanceId = container.GetInstanceID();
+        if (ClonedStandingContainers.Add(instanceId))
+            CloneStandingContainerMaterials(container);
+
+        KeepAlive.Add(clone);
+        return container;
     }
 
     private static StandingCharacterContainer BuildStandingContainer(
@@ -204,6 +373,7 @@ public static class CharacterReplacementUtil
     {
         GameObject clone = Object.Instantiate(original.gameObject);
         clone.name = $"CustomStanding_{replacement.Character}";
+        DisableAudioComponents(clone, "自定义立绘");
 
         StandingCharacterContainer container = clone.GetComponent<StandingCharacterContainer>();
         if (container == null)
@@ -238,21 +408,18 @@ public static class CharacterReplacementUtil
     /// </summary>
     public static bool ApplyStandingContainer(
         StandingCharacterContainer container,
-        CharacterReplacement replacement)
+        CharacterReplacement replacement,
+        bool force = false)
     {
-        if (container == null || replacement.Standing == null)
+        if (container == null ||
+            replacement.Standing == null)
+        {
             return false;
+        }
 
         // prefab 资产没有有效 scene；不要改游戏原始 prefab。
         if (!container.gameObject.scene.IsValid())
             return false;
-
-        int instanceId = container.GetInstanceID();
-        if (AppliedStandingMaterials.TryGetValue(instanceId, out Material applied) &&
-            applied != null)
-        {
-            return true;
-        }
 
         Constrained2D target = SelectStandingLayer(container, replacement, out int layerIndex);
         if (target == null)
@@ -262,11 +429,33 @@ public static class CharacterReplacementUtil
             return false;
         }
 
+        int instanceId = container.GetInstanceID();
+        if (ClonedStandingContainers.Add(instanceId))
+            CloneStandingContainerMaterials(container);
+
+        string expectedName = $"CustomStanding_{replacement.Character}";
+
+        // 目标层已经是我们给同一个角色生成的材质时不重复建材质。
+        if (target._H != null &&
+            target._H.name == expectedName)
+        {
+            return true;
+        }
+
+        if (!force &&
+            AppliedStandingMaterials.TryGetValue(instanceId, out AppliedStandingMaterial applied) &&
+            applied.Character == replacement.Character &&
+            applied.Material != null &&
+            target._H == applied.Material)
+        {
+            return true;
+        }
+
         Material sourceMaterial = target._H ?? FindFirstStandingMaterial(container);
         Material customMaterial = MaterialTextureUtil.CloneWithTexture(
             sourceMaterial,
             replacement.Standing,
-            $"CustomStanding_{replacement.Character}");
+            expectedName);
         if (customMaterial == null)
             return false;
 
@@ -276,7 +465,11 @@ public static class CharacterReplacementUtil
         if (replacement.HideOtherStandingLayers)
             HideOtherLayers(container, target, layerIndex);
 
-        AppliedStandingMaterials[instanceId] = customMaterial;
+        AppliedStandingMaterials[instanceId] = new AppliedStandingMaterial
+        {
+            Character = replacement.Character,
+            Material = customMaterial
+        };
         KeepAlive.Add(customMaterial);
 
         Plugin.Instance?.Log.LogInfo(
@@ -293,7 +486,8 @@ public static class CharacterReplacementUtil
     /// </summary>
     public static void ApplyToSwappable(
         SwappableStandingCharacterContainer swappable,
-        CharacterIdentifier character)
+        CharacterIdentifier character,
+        bool force = false)
     {
         if (swappable == null ||
             !CharacterReplacementCatalog.TryGet(character, out CharacterReplacement replacement) ||
@@ -312,10 +506,36 @@ public static class CharacterReplacementUtil
 
         StandingCharacterContainer container = containers[index];
         if (container != null)
-            ApplyStandingContainer(container, replacement);
+            ApplyStandingContainer(container, replacement, force);
     }
 
-    public static void ApplyToStandingContainer(StandingCharacterContainer container)
+    /// <summary>
+    /// 把该 Swappable 的全部角色容器都应用替换。
+    /// 角色选择界面的 center/left/right 是三个 Swappable，邻位剪影不一定走当前 _lq，
+    /// 所以这里按每个容器的 character 字段全部处理。
+    /// </summary>
+    public static void ApplyToSwappableAll(
+        SwappableStandingCharacterContainer swappable,
+        bool force = false)
+    {
+        if (swappable == null)
+            return;
+
+        var containers = swappable.characterToContainer;
+        if (containers == null)
+            return;
+
+        for (int i = 0; i < containers.Length; i++)
+        {
+            StandingCharacterContainer container = containers[i];
+            if (container != null)
+                ApplyToStandingContainer(container, force: force);
+        }
+    }
+
+    public static void ApplyToStandingContainer(
+        StandingCharacterContainer container,
+        bool force = false)
     {
         if (container == null)
             return;
@@ -327,7 +547,7 @@ public static class CharacterReplacementUtil
             return;
         }
 
-        ApplyStandingContainer(container, replacement);
+        ApplyStandingContainer(container, replacement, force);
     }
 
     private static bool IsStandingAssetsUsable(StandingCharacterContainerAssets assets)
@@ -351,17 +571,76 @@ public static class CharacterReplacementUtil
             {
                 return false;
             }
+
+            Constrained2D target = SelectStandingLayer(entry, replacement, out _);
+            if (target == null ||
+                target._H == null ||
+                !target._H.name.StartsWith("CustomStanding_", StringComparison.Ordinal))
+            {
+                return false;
+            }
         }
 
         return true;
     }
 
-    private static bool IsCardMaterialsUsable(RecipeSelectedLayerMaterials materials)
+    private static bool HasCompleteCardIcons(RecipeSelectedLayerMaterials materials)
+    {
+        var icons = materials?.characterIconMaterials;
+        if (icons == null || icons.Length < 5)
+            return false;
+
+        for (int i = 0; i < 5; i++)
+        {
+            if (icons[i] == null)
+                return false;
+        }
+
+        return true;
+    }
+
+    private static void ApplyCardAvatarReplacements(RecipeSelectedLayerMaterials materials)
     {
         var icons = materials.characterIconMaterials;
         if (icons == null)
+            return;
+
+        foreach (CharacterReplacement replacement in CharacterReplacementCatalog.All)
+        {
+            if (replacement.CardAvatar == null)
+                continue;
+
+            int index = GetCharacterIndex(replacement.Character, icons.Length);
+            if ((uint)index >= (uint)icons.Length)
+                continue;
+
+            if (TryGetCardAvatarMaterial(materials, replacement.Character, out Material material))
+                icons[index] = material;
+        }
+
+        materials.characterIconMaterials = icons;
+    }
+
+    private static bool IsCardMaterialsUsable(RecipeSelectedLayerMaterials materials)
+    {
+        if (!HasCompleteCardIcons(materials))
             return false;
 
+        if (!AllMaterialsAlive(materials.colorToRecipeTitleBacking) ||
+            !AllMaterialsAlive(materials.characterNameBackingMaterials) ||
+            !AllMaterialsAlive(materials.colorToExpandedSideR) ||
+            !AllMaterialsAlive(materials.colorToExpandedSideSR) ||
+            !AllMaterialsAlive(materials.colorToTopLeftBracketR) ||
+            !AllMaterialsAlive(materials.colorToTopLeftBracketSR) ||
+            !AllMaterialsAlive(materials.colorToRecipeIconR) ||
+            !AllMaterialsAlive(materials.colorToRecipeIconSR) ||
+            !AllMaterialsAlive(materials.colorToMasteryBarFill) ||
+            !AllMaterialsAlive(materials.masteryStateToIcon))
+        {
+            return false;
+        }
+
+        var icons = materials.characterIconMaterials;
         foreach (CharacterReplacement replacement in CharacterReplacementCatalog.All)
         {
             if (replacement.CardAvatar == null)
@@ -377,6 +656,21 @@ public static class CharacterReplacementUtil
             {
                 return false;
             }
+        }
+
+        return true;
+    }
+
+    private static bool AllMaterialsAlive(
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Material> materials)
+    {
+        if (materials == null)
+            return false;
+
+        for (int i = 0; i < materials.Length; i++)
+        {
+            if (materials[i] == null)
+                return false;
         }
 
         return true;
@@ -442,7 +736,82 @@ public static class CharacterReplacementUtil
             if (layer == null || layer == keep || i == keepIndex)
                 continue;
 
+            if (HasAudioComponent(layer.gameObject))
+            {
+                Plugin.Instance?.Log.LogWarning(
+                    $"立绘层 {i} 上检测到 AudioSource/AudioListener，跳过隐藏以免影响 BGM");
+                continue;
+            }
+
             layer.gameObject.SetActive(false);
+        }
+    }
+
+    private static bool IsAudioRelatedComponent(Component component)
+    {
+        if (component == null)
+            return false;
+
+        string typeName = component.GetType().Name.ToLowerInvariant();
+        return typeName.Contains("audio")
+               || typeName.Contains("fmod")
+               || typeName.Contains("studioevent")
+               || typeName.Contains("eventemitter")
+               || typeName.Contains("sound")
+               || typeName.Contains("music")
+               || typeName.Contains("bgm")
+               || typeName.Contains("snapshot");
+    }
+
+    private static bool HasAudioComponent(GameObject gameObject)
+    {
+        if (gameObject == null)
+            return false;
+
+        foreach (Component component in gameObject.GetComponentsInChildren<Component>(true))
+        {
+            if (IsAudioRelatedComponent(component))
+                return true;
+        }
+
+        return false;
+    }
+
+    private static void DisableAudioComponents(GameObject gameObject, string context)
+    {
+        if (gameObject == null)
+            return;
+
+        foreach (Component component in gameObject.GetComponentsInChildren<Component>(true))
+        {
+            if (!IsAudioRelatedComponent(component))
+                continue;
+
+            if (component is Behaviour behaviour)
+                behaviour.enabled = false;
+
+            Plugin.Instance?.Log.LogWarning(
+                $"{context} 克隆时检测到 {component.GetType().Name}，已禁用，避免复制音频源");
+        }
+    }
+
+    private static void CloneStandingContainerMaterials(StandingCharacterContainer container)
+    {
+        Constrained2D self = container.self;
+        if (self?._H != null)
+            self._irA(CloneMaterial(self._H), true);
+
+        Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Constrained2D>
+            layers = container.characterContainers;
+
+        if (layers == null)
+            return;
+
+        for (int i = 0; i < layers.Length; i++)
+        {
+            Constrained2D layer = layers[i];
+            if (layer?._H != null)
+                layer._irA(CloneMaterial(layer._H), true);
         }
     }
 

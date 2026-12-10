@@ -4,23 +4,23 @@
   "Tier": 1,
   "Name": {
     "English": "Armageddon Closing Burst",
-    "Japanese": "",
-    "Korean": "",
-    "SimplifiedChinese": "",
-    "TraditionalChinese": ""
+    "Japanese": "アルマゲドン終幕炸裂",
+    "Korean": "아마겟돈 종막 폭발",
+    "SimplifiedChinese": "末日终幕爆发",
+    "TraditionalChinese": "末日終幕爆發"
   },
   "Description": {
-    "English": "",
-    "Japanese": "",
-    "Korean": "",
-    "SimplifiedChinese": "",
-    "TraditionalChinese": ""
+    "English": "When this Card's Phase ends: Deal damage equal to 300% of your current POW",
+    "Japanese": "カードをセットしたフェーズの終了時：\n攻撃力の300%分のダメージを与える",
+    "Korean": "이 카드의 페이즈 종료 시:\n현재 공격력의 300%만큼 피해를 준다",
+    "SimplifiedChinese": "卡牌所在阶段结束时：\n造成等同于当前攻击力300%的伤害",
+    "TraditionalChinese": "卡牌所在階段結束時：\n造成等同於目前攻擊力300%的傷害"
   },
   "Effects": [
     {
       "Effect": "DoDamage",
       "Activation": "WhenDeactivates",
-      "Parameter": 300
+      "Parameter": 30000
     }
   ]
 }

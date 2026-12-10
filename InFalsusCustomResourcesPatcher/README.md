@@ -165,8 +165,8 @@ Resources/
    └─ ...
 ```
 
-- `Characters/*.txt`：主界面 / 非卡牌语境名字；空文件表示空名字；文件不存在表示不替换。
-- `CardAvatars/*.txt`：卡牌界面专用名字，与 `Characters` 完全独立。
+- `Characters/*.txt`：主界面 / 非卡牌语境名字；支持 JSON object（English/Japanese/Korean/TraditionalChinese/SimplifiedChinese），JSON 失败时读第一行并让所有语言使用同一字符串。
+- `CardAvatars/*.txt`：卡牌界面专用名字，格式同上，与 `Characters` 完全独立。
 - `Characters/*.png`：主界面 / 结算界面左侧立绘。
 - `CardAvatars/*.png`：卡牌界面角色头像。
 
