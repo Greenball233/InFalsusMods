@@ -128,7 +128,7 @@
         各项目的 csproj 中负责声明 Name / Description / 需要打进包的文件与依赖。
     -->
     <PropertyGroup>
-        <ThunderstoreTeam Condition="'$(ThunderstoreTeam)' == ''">greenball233</ThunderstoreTeam>
+        <ThunderstoreTeam Condition="'$(ThunderstoreTeam)' == ''">Greenball233</ThunderstoreTeam>
         <BepInExThunderstoreVersion Condition="'$(BepInExThunderstoreVersion)' == ''">6.0.788</BepInExThunderstoreVersion>
 
         <!-- 只在 Release 构建时自动打包，Debug 构建保持只复制到游戏目录 -->
