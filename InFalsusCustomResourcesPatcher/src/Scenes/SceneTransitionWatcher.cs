@@ -1,7 +1,10 @@
+extern alias GameAssembly;
+
 using System.Reflection;
 using HarmonyLib;
 using InFalsusCustomResourcesPatcher.Compatibility;
 using UnityEngine.SceneManagement;
+using CoreScene = GameAssembly::ifapp.Game.Scenes.CoreScene;
 
 namespace InFalsusCustomResourcesPatcher.Scenes;
 
@@ -80,18 +83,9 @@ public static class SceneTransitionWatcher
 
         _harmony = harmony;
 
-        Type coreScene = Type.GetType("ifapp.Game.Scenes.CoreScene, Game", false);
-
-        MethodInfo target = coreScene == null
-            ? null
-            : AccessTools.Method(coreScene, "_bj");
-
-        if (target == null && coreScene != null)
-        {
-            target = coreScene
-                .GetMethods(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
-                .FirstOrDefault(m => m.Name == "_bj");
-        }
+        MethodInfo target = AccessTools.Method(
+            typeof(CoreScene),
+            nameof(CoreScene._bj));
 
         if (target == null)
         {

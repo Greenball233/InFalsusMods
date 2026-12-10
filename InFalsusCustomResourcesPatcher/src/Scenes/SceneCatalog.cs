@@ -98,7 +98,8 @@ public static class SceneCatalog
     private static bool IsSceneLocation(IResourceLocation location)
     {
         string typeName = location.ResourceType?.Name;
-        if (typeName == "Scene" || typeName == "SceneInstance")
+        if (typeName == nameof(Scene) ||
+            typeName == nameof(UnityEngine.ResourceManagement.ResourceProviders.SceneInstance))
             return true;
 
         string primaryKey = location.PrimaryKey;

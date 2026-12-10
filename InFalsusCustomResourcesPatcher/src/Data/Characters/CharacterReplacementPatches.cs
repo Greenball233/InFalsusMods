@@ -63,7 +63,7 @@ internal static class CharacterReplacementPatches
             __result = hubName;
     }
 
-    [HarmonyPatch(typeof(HubScene), "_uK")]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene._uK))]
     [HarmonyPrefix]
     private static bool HubSceneNamePrefix(
         [HarmonyArgument(0)] CharacterIdentifier character,
@@ -80,7 +80,7 @@ internal static class CharacterReplacementPatches
 
     // ---------- 主界面 / 结算界面左侧立绘 ----------
 
-    [HarmonyPatch(typeof(HubScene), "Awake")]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene.Awake))]
     [HarmonyPrefix]
     private static void HubSceneAwakePrefix(HubScene __instance)
     {
@@ -88,7 +88,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveStandingAssets(__instance.characterContainerAssets);
     }
 
-    [HarmonyPatch(typeof(ResultsScene), "Start")]
+    [HarmonyPatch(typeof(ResultsScene), nameof(ResultsScene.Start))]
     [HarmonyPrefix]
     private static void ResultsSceneStartPrefix(ResultsScene __instance)
     {
@@ -96,7 +96,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveStandingAssets(__instance.characterContainerAssets);
     }
 
-    [HarmonyPatch(typeof(ResultsScene), "Start")]
+    [HarmonyPatch(typeof(ResultsScene), nameof(ResultsScene.Start))]
     [HarmonyPostfix]
     private static void ResultsSceneStartPostfix(ResultsScene __instance)
     {
@@ -104,7 +104,7 @@ internal static class CharacterReplacementPatches
         CharacterReplacementUtil.ApplyToStandingContainer(__instance.characterContainer);
     }
 
-    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), "_lq")]
+    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), nameof(SwappableStandingCharacterContainer._lq))]
     [HarmonyPostfix]
     private static void SwappableStandingCharacterContainerSwapPostfix(
         SwappableStandingCharacterContainer __instance,
@@ -116,7 +116,7 @@ internal static class CharacterReplacementPatches
 
     // ---------- 卡牌界面角色头像 ----------
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "Awake")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer.Awake))]
     [HarmonyPrefix]
     private static void RecipeSelectedLayerAwakePrefix(RecipeSelectedLayer __instance)
     {
@@ -124,14 +124,14 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveCardMaterials(__instance.selectedLayerMaterials);
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_LX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._LX))]
     [HarmonyPrefix]
     private static void RecipeSelectedLayerListPrefix(RecipeSelectedLayer __instance)
     {
         EnterCardNameContext();
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_LX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._LX))]
     [HarmonyFinalizer]
     private static Exception RecipeSelectedLayerListFinalizer(Exception __exception)
     {
@@ -139,7 +139,7 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_mX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._mX))]
     [HarmonyPrefix]
     private static void RecipeSelectedLayerSetRecipePrefix(RecipeSelectedLayer __instance)
     {
@@ -148,7 +148,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveCardMaterials(__instance.selectedLayerMaterials);
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_MX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._MX))]
     [HarmonyPrefix]
     private static void RecipeSelectedLayerSetRecipe2Prefix(RecipeSelectedLayer __instance)
     {
@@ -157,7 +157,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveCardMaterials(__instance.selectedLayerMaterials);
     }
 
-    [HarmonyPatch(typeof(CenterRecipeCardContainer), "_Cu")]
+    [HarmonyPatch(typeof(CenterRecipeCardContainer), nameof(CenterRecipeCardContainer._Cu))]
     [HarmonyPrefix]
     private static void CenterRecipeCardContainerSetRecipePrefix(
         CenterRecipeCardContainer __instance)
@@ -167,7 +167,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveCardMaterials(__instance.selectedLayerMaterials);
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_mX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._mX))]
     [HarmonyFinalizer]
     private static Exception RecipeSelectedLayerSetRecipeFinalizer(Exception __exception)
     {
@@ -175,7 +175,7 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), "_MX")]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._MX))]
     [HarmonyFinalizer]
     private static Exception RecipeSelectedLayerSetRecipe2Finalizer(Exception __exception)
     {
@@ -183,7 +183,7 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(CenterRecipeCardContainer), "_Cu")]
+    [HarmonyPatch(typeof(CenterRecipeCardContainer), nameof(CenterRecipeCardContainer._Cu))]
     [HarmonyFinalizer]
     private static Exception CenterRecipeCardContainerSetRecipeFinalizer(Exception __exception)
     {
@@ -191,7 +191,7 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedCardContainer), "_kX")]
+    [HarmonyPatch(typeof(RecipeSelectedCardContainer), nameof(RecipeSelectedCardContainer._kX))]
     [HarmonyPrefix]
     private static void RecipeSelectedCardContainerSetRecipePrefix(
         RecipeSelectedCardContainer __instance)
@@ -201,7 +201,7 @@ internal static class CharacterReplacementPatches
             CharacterReplacementUtil.ResolveCardMaterials(__instance.selectedLayerMaterials);
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedCardContainer), "_kX")]
+    [HarmonyPatch(typeof(RecipeSelectedCardContainer), nameof(RecipeSelectedCardContainer._kX))]
     [HarmonyFinalizer]
     private static Exception RecipeSelectedCardContainerSetRecipeFinalizer(Exception __exception)
     {
@@ -209,7 +209,7 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(CraftingConfirmationCharacterContainer), "_wC")]
+    [HarmonyPatch(typeof(CraftingConfirmationCharacterContainer), nameof(CraftingConfirmationCharacterContainer._wC))]
     [HarmonyPrefix]
     private static void CraftingConfirmationCharacterPrefix(
         CraftingConfirmationCharacterContainer __instance)
@@ -217,7 +217,7 @@ internal static class CharacterReplacementPatches
         EnterCardNameContext();
     }
 
-    [HarmonyPatch(typeof(CraftingConfirmationCharacterContainer), "_wC")]
+    [HarmonyPatch(typeof(CraftingConfirmationCharacterContainer), nameof(CraftingConfirmationCharacterContainer._wC))]
     [HarmonyFinalizer]
     private static Exception CraftingConfirmationCharacterFinalizer(Exception __exception)
     {
