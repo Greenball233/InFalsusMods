@@ -42,6 +42,8 @@ public static class CharacterReplacementCatalog
 
     private static readonly Dictionary<CharacterIdentifier, CharacterReplacement> Replacements = new();
     private static readonly Dictionary<Strings.Key, CharacterReplacement> ReplacementsByKey = new();
+    private static readonly HashSet<Strings.Key> CardNameKeys = new();
+    private static readonly HashSet<Strings.Key> HubNameKeys = new();
 
     public static string CharactersPath => Path.Combine(Plugin.Instance.PluginRoot, "Characters");
 
@@ -80,6 +82,8 @@ public static class CharacterReplacementCatalog
         {
             Replacements.Clear();
             ReplacementsByKey.Clear();
+            CardNameKeys.Clear();
+            HubNameKeys.Clear();
 
             LoadDirectory(CharactersPath, isCardAvatar: false);
             LoadDirectory(CardAvatarsPath, isCardAvatar: true);
@@ -114,12 +118,21 @@ public static class CharacterReplacementCatalog
     /// <summary>
     /// 卡牌语境的角色名，来自 CardAvatars/*.txt。
     /// </summary>
+    /// <summary>主界面角色名是否配置了替换。</summary>
+    public static bool IsHubNameKey(Strings.Key key) => HubNameKeys.Contains(key);
+
+    /// <summary>卡牌上显示的角色名（不是卡牌名）是否配置了替换。</summary>
+    public static bool IsCardNameKey(Strings.Key key) => CardNameKeys.Contains(key);
+
     public static bool TryGetCardName(
         Strings.Key key,
         Strings.Localization localization,
         out string name)
     {
         name = null;
+
+        if (!CardNameKeys.Contains(key))
+            return false;
 
         CharacterReplacement replacement;
         lock (Sync)
@@ -214,11 +227,22 @@ public static class CharacterReplacementCatalog
             {
                 replacement.HasCardName = true;
                 replacement.CardNames = names;
+
+                // 只登记卡牌语境会用到的 Key，供 Strings.Get 做快速判断。
+                if (replacement.StringKey != Strings.Key.NONE)
+                    CardNameKeys.Add(replacement.StringKey);
+                if (replacement.UpperStringKey != Strings.Key.NONE)
+                    CardNameKeys.Add(replacement.UpperStringKey);
             }
             else
             {
                 replacement.HasHubName = true;
                 replacement.HubNames = names;
+
+                if (replacement.StringKey != Strings.Key.NONE)
+                    HubNameKeys.Add(replacement.StringKey);
+                if (replacement.UpperStringKey != Strings.Key.NONE)
+                    HubNameKeys.Add(replacement.UpperStringKey);
             }
 
             Plugin.Instance?.Log.LogInfo(

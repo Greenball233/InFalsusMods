@@ -5,6 +5,7 @@ using ifapp.Game.Data;
 using Str;
 using InFalsusCustomResourcesPatcher.Common;
 using InFalsusCustomResourcesPatcher.Data.Common;
+using InFalsusCustomResourcesPatcher.Scenes;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using Object = UnityEngine.Object;
@@ -171,6 +172,16 @@ public static class CharacterReplacementUtil
         try
         {
             harmony.PatchAll(typeof(CharacterReplacementPatches));
+
+            // From == To 是同一场景重载，不应该改变当前 RecipeScene 上下文。
+            SceneTransitionWatcher.Transitioning += scene =>
+            {
+                if (string.Equals(scene.From, scene.To, StringComparison.Ordinal))
+                    return;
+
+                CharacterReplacementPatches.SetRecipeSceneActive(
+                    scene.To == SceneTransition.RecipeScene);
+            };
 
             // Get(Key, out Localization) 的 out 参数无法写进 HarmonyPatch 特性。
             var getWithLocalization = AccessTools.Method(

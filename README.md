@@ -249,7 +249,7 @@ artifacts/thunderstore/
 └─ greenball233-InFalsusKuukakuPhase4Patch-0.1.0.zip
 ```
 
-每个 zip 包含打包时自动生成的 `manifest.json`、插件 DLL、项目下的 `README.md`，以及存在时的 `icon.png` / `CHANGELOG.md` / `LICENSE`。`InFalsusCustomResourcesPatcher` 还会包含 `Newtonsoft.Json.dll` 和 `Resources/` 下的内容，并保持原有相对路径（`Traits/`、`TraitIcons/` 等），与 Debug 构建复制到游戏目录的结构一致。
+每个 zip 包含打包时自动生成的 `manifest.json`、项目下的 `README.md`，以及存在时的 `icon.png` / `CHANGELOG.md` / `LICENSE`（这些元数据在 zip 根目录）。插件文件统一放在 `BepInEx/plugins/<项目名>/` 下，和 Debug 构建复制到游戏目录的结构一致；`InFalsusCustomResourcesPatcher` 还会带上 `Newtonsoft.Json.dll` 以及 `Resources/` 下的内容（保持 `Traits/`、`TraitIcons/` 等原有相对路径）。
 
 ### 配置位置
 

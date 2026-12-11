@@ -28,7 +28,7 @@ TODO: 自定义 Encounter与LootTable、Recipe、Card 种类、剧情
 | 自定义卡面 / `CardArtMapping` | ❌ 未实现 | 见 `todo/Recipe.md` |
 | Recipe 解锁 / 可见性控制 | ❌ 未实现 | 见 `todo/Recipe.md`、`todo/UnlockScenario.md` |
 | 自定义 Iota 种类追加 | ❌ 未实现 | 不能向 `RecipeSpecificationDetails.sparseIotas` 追加 |
-| 角色显示替换 | ✅ 已实现 | 从 `Characters/<角色>.txt/.png`、`CardAvatars/<角色>.txt/.png` 读取；替换五个槽位的名字、主界面/结算左侧立绘、卡牌头像 |
+| 角色显示替换 | ✅ 已实现 | 从 `Characters/<角色>.txt/.png`、`CardAvatars/<角色>.txt/.png` 读取；替换主界面角色名、主界面/结算左侧立绘、卡牌上的角色名和头像 |
 | 新增独立角色 / 新 `CharacterIdentifier` | ❌ 未实现 | 见 `todo/Character.md` |
 | 自定义剧情 / 章节 | ❌ 未实现 / 未确认 | 见 `todo/UnlockScenario.md` |
 
@@ -165,9 +165,9 @@ Resources/
    └─ ...
 ```
 
-- `Characters/*.txt`：主界面 / 非卡牌语境名字；支持 JSON object（English/Japanese/Korean/TraditionalChinese/SimplifiedChinese），JSON 失败时读第一行并让所有语言使用同一字符串。
-- `CardAvatars/*.txt`：卡牌界面专用名字，格式同上，与 `Characters` 完全独立。
+- `Characters/*.txt`：主界面角色名；支持 JSON object（English/Japanese/Korean/TraditionalChinese/SimplifiedChinese），JSON 失败时读第一行并让所有语言使用同一字符串。
 - `Characters/*.png`：主界面 / 结算界面左侧立绘。
+- `CardAvatars/*.txt`：卡牌上显示的角色名（不是卡牌名），格式同上。
 - `CardAvatars/*.png`：卡牌界面角色头像。
 
 逆向确认：
@@ -186,7 +186,8 @@ Resources/
 
 替换内容：
 
-- 角色名：`Strings.Get` 按上下文替换；`Characters` 名字用于主界面/非卡牌，`CardAvatars` 名字只用于卡牌界面。
+- 主界面角色名：只在主界面角色名上下文里替换 `Strings.Get`，不影响其他字符串。
+- 卡牌上的角色名：patch `FastText.SetText(Strings.Key)`，只在 RecipeScene 内、且 Key 配置在 `CardAvatars/*.txt` 时替换；不拦 `Strings.Get`。
 - 主界面左侧立绘 + 结算界面左侧立绘：替换
   `StandingCharacterContainerAssets.CharacterToStandingSpritePrefab` 的前五个槽位。
 - 卡牌界面角色头像：替换

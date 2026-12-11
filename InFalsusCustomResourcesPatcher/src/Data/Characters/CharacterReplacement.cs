@@ -8,9 +8,9 @@ namespace InFalsusCustomResourcesPatcher.Data.Characters;
 /// 一个角色的显示替换数据。
 ///
 /// 文件约定：
-/// - Characters/&lt;角色&gt;.txt 第一行 = 名字，空文件 = 空名字；
+/// - Characters/&lt;角色&gt;.txt 第一行 = 主界面角色名，空文件 = 空名字；
 /// - Characters/&lt;角色&gt;.png = 主界面 / 结算左侧立绘；
-/// - CardAvatars/&lt;角色&gt;.txt 第一行 = 卡牌界面角色名；
+/// - CardAvatars/&lt;角色&gt;.txt 第一行 = 卡牌上显示的角色名（不是卡牌名）；
 /// - CardAvatars/&lt;角色&gt;.png = 卡牌界面角色头像。
 /// </summary>
 public sealed class CharacterReplacement

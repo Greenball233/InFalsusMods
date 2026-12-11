@@ -13,14 +13,14 @@
     </ItemGroup>
 
     <ItemGroup>
-        <!-- 打进 Thunderstore 包的文件：Destination 为空表示放在 zip 根目录 -->
-        <ThunderstoreFile Include="$(TargetPath)"/>
-        <ThunderstoreFile Include="$(TargetDir)Newtonsoft.Json.dll" Condition="Exists('$(TargetDir)Newtonsoft.Json.dll')"/>
-        <!-- Resources 下的内容按原相对路径放到插件根目录（Traits/、TraitIcons/ 等） -->
-        <ThunderstoreFile Include="$(MSBuildProjectDirectory)\Resources\**\*.*" Destination="%(RecursiveDir)"/>
+        <!-- 打进 Thunderstore 包的文件，保持与游戏内安装目录一致：BepInEx/plugins/<项目名>/ -->
+        <ThunderstoreFile Include="$(TargetPath)" Destination="BepInEx/plugins/$(MSBuildProjectName)/"/>
+        <ThunderstoreFile Include="$(TargetDir)Newtonsoft.Json.dll" Destination="BepInEx/plugins/$(MSBuildProjectName)/" Condition="Exists('$(TargetDir)Newtonsoft.Json.dll')"/>
+        <!-- Resources 下的内容按原相对路径放到插件目录下（Traits/、TraitIcons/ 等） -->
+        <ThunderstoreFile Include="$(MSBuildProjectDirectory)\Resources\**\*.*" Destination="BepInEx/plugins/$(MSBuildProjectName)/%(RecursiveDir)"/>
     </ItemGroup>
 
-    <Target Name="CopyOutputToFolder" AfterTargets="Build">
+    <Target Name="CopyOutputToFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
         <MakeDir Directories="$(DllOutputDest)" Condition="!Exists('$(DllOutputDest)')"/>
 
         <ItemGroup>

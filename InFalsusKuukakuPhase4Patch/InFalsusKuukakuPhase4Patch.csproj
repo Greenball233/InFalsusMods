@@ -9,6 +9,6 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ThunderstoreFile Include="$(TargetPath)"/>
+        <ThunderstoreFile Include="$(TargetPath)" Destination="BepInEx/plugins/$(MSBuildProjectName)/"/>
     </ItemGroup>
 </Project>
