@@ -241,7 +241,7 @@ Resources/Reference/example_encounter.jsonc
 
 以下字段都可以省略，省略时复制模板：
 
-- `Name` / `OpponentName`：复制模板遭遇的对应本地化文本。
+- `Name`：复制模板遭遇的遭遇名。
 - `Player` / `Opponent`：复制模板的角色 / 姿势 / 服装 / 表情 / Bind。
 - `LootTable`：复制模板的三张 LootTable。
 - `Cards`：复制模板的五张敌方卡。
@@ -287,41 +287,35 @@ Resources/Reference/example_encounter.jsonc
 - `BaseRolls`：基础掉落次数，配合 LootTable 使用。
 - `DifficultyRating`：难度评级，主要用于难度显示 / 结算表现。
 
-### 遭遇名 / 对手名 / 角色名
+### 遭遇名 / 角色名
 
-- `Name`：遭遇名 → `DynamicStringMapping.encounterIdTypeMapping`
-- `OpponentName`：对手名 → `DynamicStringMapping.encounterOpponentNameTypeMapping`
-- `Player.Character` / `Opponent.Character`：`CharacterIdentifier`；角色显示名来自 `Strings.Key.<Character>` / `<Character>Upper`
+- `Name`：遭遇自己的名字 → `DynamicStringMapping.encounterIdTypeMapping`；省略时复制模板遭遇名。
+- 角色名**不允许 Encounter 自定义**：
+  - `Player.Character` / `Opponent.Character` 只设置 `EncounterDetail.PlayerCharacter` / `OpponentCharacter`（`CharacterIdentifier`）。
+  - 角色显示名来自 `Strings.Key.<Character>` / `<Character>Upper`，按当前语言读取。
+  - 对手名映射 `DynamicStringMapping.encounterOpponentNameTypeMapping`：
+    - `reflect`：自动使用有效镜像角色的大写翻译名（例如 `NIA` / `AYAME`）
+    - `connect`：没改 `Opponent.Character` 时保留模板对手名；改了才使用新对手角色的大写翻译名
+    - 角色名查不到时才回退到模板对手名
 
-`Type = "reflect"`（1）时，对手是玩家角色的镜像，名称按以下优先级解析：
-
-1. 玩家侧修改了 `Name` 或 `Player.Character` → 使用玩家侧（`Name` 优先于角色翻译名）
-2. 否则对手侧修改了 `OpponentName` 或 `Opponent.Character` → 使用对手侧
-3. 两侧都修改 → 玩家侧优先
-4. 两侧都没修改 → 直接使用有效角色的翻译名（玩家侧优先）；只有角色名查不到时才回退到模板名称
-
-对手名由角色名派生时使用大写角色名（例如 `NIA` / `AYAME`）。
-角色翻译名来自 `Strings.Key.<Character>` / `<Character>Upper`，会按当前语言读取。
-
-`Type = "reflect"` 时外观也会镜像，不只是名称：
+`Type = "reflect"` 时外观会镜像：
 
 - 玩家侧显式 `Player` → 用玩家侧外观
 - 否则对手侧显式 `Opponent` → 用对手侧外观
 - 两侧都没有显式外观 → 用模板玩家侧外观
 - 最终 `Player*` 和 `Opponent*` 的 Character / Pose / Outfit / Expression / Bind 完全一致
 - 两侧都显式指定时，玩家侧优先
-`Type = "connect"`（0）时，`Name` 和 `OpponentName` 各自独立，不会互相覆盖。
 
 行为：
 
-- 省略 `Name` / `OpponentName` / `Player` / `Opponent` / `Cards` 时，从模板遭遇复制对应数据。
+- 省略 `Name` / `Player` / `Opponent` / `Cards` 时，从模板遭遇复制对应数据。
 - 显式填写 `Player` / `Opponent` 时，只覆盖给出的外观字段。
-- 可以覆盖 `Type`、`ChronologicalIndex`、`FarChance`、`MissChance`、`BaseRolls`、`DifficultyRating` 和最多 5 张敌卡。
+- 可以覆盖 `Type`、`ChronologicalIndex`、`BaseRolls`、`DifficultyRating` 和最多 5 张敌卡。
 - `LootTable` 可省略；省略时复制模板的三张表。无论是否显式指定，代码都会把三张 LootTable 与遭遇使用同一个新下标同步追加，`EncounterDetail.LootTableIndex` 由插件写入，不能手动指定。
 - 如果原版 Encounter 与三张 LootTable 长度不一致，会统一扩容到最大长度，缺失项补空表（`Rows` 非 null）。
 - 未指定 `TemplateEncounterId` 时自动选择一个完整的原版 Freeplay 遭遇作为模板。
 - 自定义遭遇固定 `EncounterScenarioType = 1`、`UnlockScenarioId = 0`，因此只会进入 Freeplay 的 chapter 0 分组，不会挂到剧情章节。
-- 名称写入 `DynamicStringMapping.encounterIdTypeMapping` / `encounterOpponentNameTypeMapping`。
+- 遭遇名写入 `DynamicStringMapping.encounterIdTypeMapping`；对手名写入 `encounterOpponentNameTypeMapping`，由角色标识的翻译名自动派生。
 - 追加时同步扩展 `EncounterDetails.encounterIds`，并调用 `OnAfterDeserialize()` 重建 `_PAb`。
 - 数字 Id 由 `EncounterIdRegistry` 分配并持久化到游戏存档目录的 `custom_encounters.sav`；已有映射会复用，新遭遇从原版上界之后追加。
 

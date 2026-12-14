@@ -19,11 +19,9 @@ public sealed class CustomEncounterDefinition
 {
     public string Id { get; set; }
 
+    /// <summary>遭遇自己的名字（遭遇名）。角色名不在这里自定义。</summary>
     [JsonConverter(typeof(LocalizedTextJsonValueConverter))]
     public DynamicStringMapping.TextMappingValues Name { get; set; }
-
-    [JsonConverter(typeof(LocalizedTextJsonValueConverter))]
-    public DynamicStringMapping.TextMappingValues OpponentName { get; set; }
 
     /// <summary>用于复制角色 / 姿势 / 服装 / 表情 / Bind / 卡牌的模板遭遇。0 表示自动选择。</summary>
     public int TemplateEncounterId { get; set; }

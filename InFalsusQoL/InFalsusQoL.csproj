@@ -18,10 +18,25 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <Reference Include="FastText">
             <HintPath>$(GameDir)\BepInEx\interop\FastText.dll</HintPath>
             <Private>false</Private>
         </Reference>
     </ItemGroup>
+
+    <ItemGroup>
+        <ThunderstoreFile Include="$(TargetDir)Newtonsoft.Json.dll" Destination="BepInEx/plugins/$(MSBuildProjectName)/" Condition="Exists('$(TargetDir)Newtonsoft.Json.dll')"/>
+    </ItemGroup>
+
+    <Target Name="CopyOutputToFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+        <ItemGroup>
+            <OutputFilesToCopy Include="$(TargetDir)Newtonsoft.Json.dll" Condition="Exists('$(TargetDir)Newtonsoft.Json.dll')"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(OutputFilesToCopy)" DestinationFolder="$(DllOutputDest)" SkipUnchangedFiles="true"/>
+    </Target>
 
 </Project>

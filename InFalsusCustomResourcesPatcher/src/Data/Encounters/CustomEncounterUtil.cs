@@ -251,12 +251,9 @@ public static class CustomEncounterUtil
     /// <summary>
     /// 解析遭遇名 / 对手名。
     ///
-    /// Type = reflect 时，对手是玩家角色的镜像：
-    /// - 玩家侧显式 Name 优先于角色翻译名；
-    /// - 对手侧显式 OpponentName 优先于角色翻译名；
-    /// - 玩家侧和对手侧都修改时，玩家侧优先；
-    /// - 两侧都没有显式名称时，直接使用有效角色的翻译名，而不是模板的标题。
-    /// 对手名从角色名派生时使用大写角色名。
+    /// - 遭遇名属于 Encounter 自己：优先使用 JSON 的 Name，否则复制模板遭遇名。
+    /// - 对手名不是 Encounter 自定义内容：由有效对手角色的翻译名（大写）决定，
+    ///   查不到角色名时才回退到模板对手名。
     /// </summary>
     private static void ResolveNames(
         CustomEncounterDefinition definition,
@@ -273,63 +270,29 @@ public static class CustomEncounterUtil
             ? null
             : CloneText(GetTemplateText(mapping.encounterOpponentNameTypeMapping, templateId));
 
-        if (detail.Type != _Kh._RAb)
-        {
-            name = definition.Name ??
-                   templateName ??
-                   DynamicStringMappingHelper.CreateLocalizedTextInstance(definition.Id);
-            opponentName = definition.OpponentName ??
-                           templateOpponentName ??
-                           name;
-            return;
-        }
-
-        bool playerSideModified =
-            definition.Name != null || definition.Player?.Character.HasValue == true;
-        bool opponentSideModified =
-            definition.OpponentName != null || definition.Opponent?.Character.HasValue == true;
-
-        DynamicStringMapping.TextMappingValues playerName =
-            GetCharacterName(detail.PlayerCharacter, upper: false);
-        DynamicStringMapping.TextMappingValues opponentNameValue =
-            GetCharacterName(detail.OpponentCharacter, upper: false);
-        DynamicStringMapping.TextMappingValues playerUpperCase =
-            GetCharacterName(detail.PlayerCharacter, upper: true);
-        DynamicStringMapping.TextMappingValues opponentUpperCase =
-            GetCharacterName(detail.OpponentCharacter, upper: true);
-
-        DynamicStringMapping.TextMappingValues playerEncounterName =
-            definition.Name ?? playerName;
-        DynamicStringMapping.TextMappingValues opponentEncounterName =
-            definition.OpponentName ?? opponentNameValue;
-        DynamicStringMapping.TextMappingValues playerOpponentName =
-            definition.Name ?? playerUpperCase;
-        DynamicStringMapping.TextMappingValues opponentOpponentName =
-            definition.OpponentName ?? opponentUpperCase;
-
-        DynamicStringMapping.TextMappingValues resolvedName;
-        if (playerSideModified)
-            resolvedName = playerEncounterName;
-        else if (opponentSideModified)
-            resolvedName = opponentEncounterName;
-        else
-            resolvedName = playerName ?? opponentNameValue;
-
-        name = resolvedName ??
+        name = definition.Name ??
                templateName ??
                DynamicStringMappingHelper.CreateLocalizedTextInstance(definition.Id);
 
-        DynamicStringMapping.TextMappingValues resolvedOpponentName;
-        if (playerSideModified)
-            resolvedOpponentName = playerOpponentName;
-        else if (opponentSideModified)
-            resolvedOpponentName = opponentOpponentName;
-        else
-            resolvedOpponentName = playerUpperCase ?? opponentUpperCase;
+        DynamicStringMapping.TextMappingValues derivedOpponentName =
+            GetCharacterName(detail.OpponentCharacter, upper: true);
 
-        opponentName = resolvedOpponentName ??
-                       templateOpponentName ??
-                       name;
+        if (detail.Type == _Kh._RAb)
+        {
+            // reflect 的对手就是镜像角色，直接使用有效角色的翻译名。
+            opponentName = derivedOpponentName ??
+                           templateOpponentName ??
+                           name;
+        }
+        else
+        {
+            // connect 没改对手角色时保留模板对手名（原版角色名/称呼）；
+            // 改了对手角色才用新角色的翻译名。
+            bool opponentChanged = definition.Opponent?.Character.HasValue == true;
+            opponentName = opponentChanged
+                ? derivedOpponentName ?? templateOpponentName ?? name
+                : templateOpponentName ?? derivedOpponentName ?? name;
+        }
     }
 
     private static DynamicStringMapping.TextMappingValues GetCharacterName(
@@ -341,20 +304,8 @@ public static class CustomEncounterUtil
 
         try
         {
-            var mappings = Strings.keyToMapping;
-            if (mappings != null &&
-                mappings.TryGetValue(key, out StringsMapping.TextMapping text))
-            {
-                return new DynamicStringMapping.TextMappingValues
-                {
-                    English = text.English,
-                    Japanese = text.Japanese,
-                    Korean = text.Korean,
-                    TraditionalChinese = text.TraditionalChinese,
-                    SimplifiedChinese = text.SimplifiedChinese
-                };
-            }
-
+            // 不要通过 interop 直接访问 Strings.keyToMapping：
+            // 它是 Dictionary<Key, ValueType>，TryGetValue 在 IL2CPP 泛型共享下会崩。
             return DynamicStringMappingHelper.CreateLocalizedTextInstance(Strings.Get(key));
         }
         catch (Exception e)
@@ -668,7 +619,7 @@ public static class CustomEncounterUtil
             value = jToken.ToObject<int>();
             return true;
         }
-        catch (OverflowException e)
+        catch (OverflowException)
         {
             value = 0;
             return false;

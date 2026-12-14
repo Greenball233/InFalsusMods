@@ -21,5 +21,7 @@ public class Plugin : BasePlugin
 
         Harmony harmony = new Harmony(metadata.GUID);
         CardDeletionDependencyPatch.Init(harmony);
+        OfficialChartJudgementCountDump.Init(Config);
+        AddComponent<OfficialChartJudgementCountRunner>();
     }
 }

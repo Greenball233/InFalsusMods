@@ -7,14 +7,10 @@
   // 0 表示自动选择第一个完整的 Freeplay 遭遇。
   "TemplateEncounterId": 0
 
-  // 可选。省略时复制 TemplateEncounterId 对应的遭遇名 / 对手名。
+  // 可选。遭遇自己的名字；省略时复制 TemplateEncounterId 对应的遭遇名。
   // "Name": {
   //   "English": "Demo Encounter",
   //   "SimplifiedChinese": "演示遭遇"
-  // },
-  // "OpponentName": {
-  //   "English": "Demo Opponent",
-  //   "SimplifiedChinese": "演示对手"
   // },
 
   // 可选。省略时复制模板外观；填写时只覆盖显式给出的字段。对于reflect遭遇，填写的参数会镜像到另一侧，填写了不同的参数则复制玩家侧到另一侧。

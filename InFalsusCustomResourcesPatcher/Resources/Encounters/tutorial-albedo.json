@@ -2,18 +2,11 @@
     "Id": "tutorial-albedo",
     "TemplateEncounterId": 105,
     "Name": {
-        "English": "Mei",
-        "Japanese": "メイ",
-        "Korean": "Mei",
-        "TraditionalChinese": "梅",
-        "SimplifiedChinese": "梅"
-    },
-    "OpponentName": {
-        "English": "Nia",
-        "Japanese": "ニア",
-        "Korean": "Nia",
-        "TraditionalChinese": "妮雅",
-        "SimplifiedChinese": "妮雅"
+        "English": "Albedo",
+        "Japanese": "Albedo",
+        "Korean": "Albedo",
+        "TraditionalChinese": "Albedo",
+        "SimplifiedChinese": "Albedo"
     },
     "Player": {
         "Character": 1,
