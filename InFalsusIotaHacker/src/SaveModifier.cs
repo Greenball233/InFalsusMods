@@ -218,7 +218,7 @@ public static class SaveModifier
             if (!traitsValid)
                 continue;
 
-            cards.Add(CardUtil.Make(cardBaseId, basePower, baseFortitude, rangeOffsetStart,
+            cards.Add(CardUtil.Make(cardBaseId, null, basePower, baseFortitude, rangeOffsetStart,
                 rangeOffsetEnd, traits.ToArray()));
         }
 

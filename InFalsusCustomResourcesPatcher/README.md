@@ -2,8 +2,8 @@
 
 《In Falsus》的 BepInEx 6 IL2CPP 运行时资源补丁插件。
 
-主要提供 **自定义 Trait / Trait 图标** 和一套供其他插件复用的 **存档、卡牌、粒子、遭遇数据工具**。
-TODO: 自定义 Encounter与LootTable、Recipe、Card 种类、剧情
+主要提供 **自定义 Trait / Trait 图标 / 自定义 Encounter（含同步 LootTable）** 和一套供其他插件复用的 **存档、卡牌、粒子、遭遇数据工具**。
+TODO: 自定义 LootTable、Recipe、Card 种类、剧情
 
 - 插件 GUID：`com.greenball233.customresourcespatcher`
 
@@ -21,8 +21,8 @@ TODO: 自定义 Encounter与LootTable、Recipe、Card 种类、剧情
 | 基于原版基础卡创建卡牌实例 | ✅ 已实现 | `CardUtil.Make`，不能新增 Card 种类 |
 | 读取 Encounter / LootTable / Iota 数据 | ✅ 已实现 | `EncounterLootUtil` 控制只读访问 |
 | 动态字符串表编辑 | ✅ 已实现 | `DynamicStringMappingHelper.AddOrSet` |
-| 自定义 Encounter 追加 | ❌ 未实现 | 见 `todo/Encounter.md` |
-| 自定义 LootTable 追加 | ❌ 未实现 | 见 `todo/LootTable.md` |
+| 自定义 Encounter 追加 | ✅ 已实现（仅 Freeplay） | 从 `Encounters/*.json` 读取并追加到 `EncounterDetails`；见 `todo/Encounter.md` |
+| 自定义 LootTable 追加 | ✅ 随自定义 Encounter 同步追加 | 三张表与遭遇使用同一个下标；见 `todo/LootTable.md` |
 | 自定义 Recipe 追加 | ❌ 未实现 | 见 `todo/Recipe.md` |
 | 自定义 Card 种类追加 | ❌ 未实现 | 不能向 `GameData.baseCards` 追加新种类 |
 | 自定义卡面 / `CardArtMapping` | ❌ 未实现 | 见 `todo/Recipe.md` |
@@ -121,7 +121,10 @@ Resources/TraitIcons/<图标字符串 Id>/
 `EncounterLootUtil`：
 
 - 读取 Encounter、LootIotaTable、LootTraitTable、LootFirstClearTable、IotaDetails
-- 目前是只读工具，不包含运行时追加逻辑
+- `TryGetLootTableForEncounter(...)` / `GetLootTableForEncounter(...)` 按遭遇取 LootIotaTable
+- `TryGetLootTables(index, ...)` / `TryGetLootTablesForEncounter(encounterId, ...)` 同时取出同一 `LootTableIndex` 下的三张表
+- 支持数字 `EncounterId` 和自定义遭遇字符串 Id
+- 写入逻辑在 `EncounterIdRegistry`，`EncounterLootUtil` 保持只读
 
 `DynamicStringMappingHelper`：
 
@@ -213,43 +216,173 @@ Addressables 重新加载后不会直接修改游戏原始资源。
 - `src/Common/Il2CppArrayUtil.cs`
 - `src/Common/MaterialTextureUtil.cs`
 
+### 7. 自定义 Encounter（仅 Freeplay）
+
+自定义遭遇定义放在：
+
+```text
+Resources/Encounters/*.json
+```
+
+示例见：
+
+```text
+Resources/Reference/example_encounter.jsonc
+```
+
+最小定义只需要 `Id` 和 `TemplateEncounterId`；名称、外观、LootTable、卡牌都会从模板复制：
+
+```json
+{
+  "Id": "custom-enc-demo",
+  "TemplateEncounterId": 0
+}
+```
+
+以下字段都可以省略，省略时复制模板：
+
+- `Name` / `OpponentName`：复制模板遭遇的对应本地化文本。
+- `Player` / `Opponent`：复制模板的角色 / 姿势 / 服装 / 表情 / Bind。
+- `LootTable`：复制模板的三张 LootTable。
+- `Cards`：复制模板的五张敌方卡。
+
+显式填写时只覆盖给出的字段，其余字段继续沿用模板；`reflect` 时还会按规则镜像到另一侧：
+
+```json
+"Player": {
+  "Character": "Nia",
+  "Pose": "Normal",
+  "Outfit": "Uniform",
+  "Expression": "Neutral",
+  "Bind": "Default"
+}
+```
+
+`Player` / `Opponent` 的 5 个字段对应 `EncounterDetail` 里的
+`PlayerCharacter` / `PlayerPose` / `PlayerOutfit` / `PlayerExpression` / `PlayerBind`
+（对手为 `Opponent*`）。可直接写枚举名或数字：
+
+- `Character`：`CharacterIdentifier`，如 `Nia` / `Mei` / `Ayame` / `Iris` / `Story` 等。
+- `Pose`：`CharacterPose`，`None = -1`、`Normal = 0`、`Variant = 1`、`Variant2 = 2`。
+- `Outfit`：`CharacterOutfitPart`，`None = -1`、`Uniform = 0`、`Casual = 2` 等。
+- `Expression`：`CharacterExpression`，`Neutral = 0`、`Thinking = 1` 等。
+- `Bind`：`BindType`，`Default = 0`、`RedNormal = 1` 等。
+
+完整枚举名 / 数字对照见 `Resources/Reference/README_EncounterEnums.md`。
+
+具体组合是否真的有对应立绘/资产仍取决于原版数据，建议先用 `TemplateEncounterId` 复制一个可用的原版遭遇，再按需替换。
+
+`LootTable` 的三组行分别对应：
+
+- `IotaRows`：`Weight` / `IotaId` / `MinPotency` / `MaxPotency` / `TraitRolls` / 可选 `TraitTableIndex`，最多 64 行。
+- `TraitRows`：`Weight` / `TraitId`，`TraitId` 支持数字（原版）或字符串（自定义 Trait 字符串 Id）。
+- `FirstClearRows`：`Count` / `IotaId` / `Potency` / `TraitId1` / `TraitId2` / `TraitId3`。
+
+权重总和必须大于 0（空表除外）；`Rows` 永远不会是 null。
+
+可选数值字段（省略时沿用模板）：
+
+- `Type`：`"connect"` = 0（对手是其他角色），`"reflect"` = 1（对手是玩家角色的镜像）。字符串只允许小写，也接受数字 0 / 1。
+- `ChronologicalIndex`：Freeplay 回想列表的排序序号；已确认 `EncounterSelectLayer._vd` 会按它排序。
+- `BaseRolls`：基础掉落次数，配合 LootTable 使用。
+- `DifficultyRating`：难度评级，主要用于难度显示 / 结算表现。
+
+### 遭遇名 / 对手名 / 角色名
+
+- `Name`：遭遇名 → `DynamicStringMapping.encounterIdTypeMapping`
+- `OpponentName`：对手名 → `DynamicStringMapping.encounterOpponentNameTypeMapping`
+- `Player.Character` / `Opponent.Character`：`CharacterIdentifier`；角色显示名来自 `Strings.Key.<Character>` / `<Character>Upper`
+
+`Type = "reflect"`（1）时，对手是玩家角色的镜像，名称按以下优先级解析：
+
+1. 玩家侧修改了 `Name` 或 `Player.Character` → 使用玩家侧（`Name` 优先于角色翻译名）
+2. 否则对手侧修改了 `OpponentName` 或 `Opponent.Character` → 使用对手侧
+3. 两侧都修改 → 玩家侧优先
+4. 两侧都没修改 → 直接使用有效角色的翻译名（玩家侧优先）；只有角色名查不到时才回退到模板名称
+
+对手名由角色名派生时使用大写角色名（例如 `NIA` / `AYAME`）。
+角色翻译名来自 `Strings.Key.<Character>` / `<Character>Upper`，会按当前语言读取。
+
+`Type = "reflect"` 时外观也会镜像，不只是名称：
+
+- 玩家侧显式 `Player` → 用玩家侧外观
+- 否则对手侧显式 `Opponent` → 用对手侧外观
+- 两侧都没有显式外观 → 用模板玩家侧外观
+- 最终 `Player*` 和 `Opponent*` 的 Character / Pose / Outfit / Expression / Bind 完全一致
+- 两侧都显式指定时，玩家侧优先
+`Type = "connect"`（0）时，`Name` 和 `OpponentName` 各自独立，不会互相覆盖。
+
+行为：
+
+- 省略 `Name` / `OpponentName` / `Player` / `Opponent` / `Cards` 时，从模板遭遇复制对应数据。
+- 显式填写 `Player` / `Opponent` 时，只覆盖给出的外观字段。
+- 可以覆盖 `Type`、`ChronologicalIndex`、`FarChance`、`MissChance`、`BaseRolls`、`DifficultyRating` 和最多 5 张敌卡。
+- `LootTable` 可省略；省略时复制模板的三张表。无论是否显式指定，代码都会把三张 LootTable 与遭遇使用同一个新下标同步追加，`EncounterDetail.LootTableIndex` 由插件写入，不能手动指定。
+- 如果原版 Encounter 与三张 LootTable 长度不一致，会统一扩容到最大长度，缺失项补空表（`Rows` 非 null）。
+- 未指定 `TemplateEncounterId` 时自动选择一个完整的原版 Freeplay 遭遇作为模板。
+- 自定义遭遇固定 `EncounterScenarioType = 1`、`UnlockScenarioId = 0`，因此只会进入 Freeplay 的 chapter 0 分组，不会挂到剧情章节。
+- 名称写入 `DynamicStringMapping.encounterIdTypeMapping` / `encounterOpponentNameTypeMapping`。
+- 追加时同步扩展 `EncounterDetails.encounterIds`，并调用 `OnAfterDeserialize()` 重建 `_PAb`。
+- 数字 Id 由 `EncounterIdRegistry` 分配并持久化到游戏存档目录的 `custom_encounters.sav`；已有映射会复用，新遭遇从原版上界之后追加。
+
+当前不支持：
+
+- 单独追加 LootTable（必须跟随自定义 Encounter 一起追加）。
+- 新增 Iota 种类；`IotaId` 只能指向已有的 `sparseIotas`。
+- 把自定义遭遇挂到 `RewardData` / 剧情章节。
+- 新增 Freeplay 章节分组；原版章节范围硬编码在 `_YH._ipA` 中，详见 `todo/Encounter.md`。
+
+相关实现：
+
+- `src/Data/Encounters/CustomEncounterDefinition.cs`：JSON 结构
+- `src/Data/Encounters/CustomEncounterUtil.cs`：模板解析、卡牌构建、校验
+- `src/Data/Encounters/EncounterIdRegistry.cs`：Id 分配、持久化、EncounterDetails 注入、名称映射
+
 ---
 
 ## 未实现功能
 
 以下内容来自 `todo/` 中的调查文档，目前**没有对应的运行时实现**。
 
-### 1. 自定义 Encounter
+### 1. 自定义 Encounter（剩余部分）
 
 对应文档：`todo/Encounter.md`
 
-未实现：
+以下已经实现（仅 Freeplay）：
 
 - 追加 `EncounterDetails.encounterDetails`
 - 同步扩展 `EncounterDetails.encounterIds`
 - 保证 `EncounterDetail.Id == 数组下标`
 - 调用 `EncounterDetails.OnAfterDeserialize()` 重建 `_PAb`
 - 自动补遭遇名 / 对手名 `DynamicStringMapping`
-- 自动生成合法的敌方卡牌、角色、姿势、掉落表配置
-- 将新遭遇挂到 `RewardData` / 剧情章节
-- 自定义内容下标分配器
+- 名称 / 外观 / 卡牌等未显式指定的字段从模板复制
+- `Player` / `Opponent` 只覆盖显式给出的字段
+- 三张 LootTable 同步追加
+- 自定义内容下标分配与持久化（`custom_encounters.sav`）
 
-当前只能通过 `EncounterLootUtil` **读取**现有 Encounter 和掉落数据。
+仍未实现：
+
+- 将新遭遇挂到 `RewardData` / 剧情章节
+- 新增 Freeplay 章节分组（原版 5 个章节范围硬编码在 `_YH` 中）
 
 ### 2. 自定义 LootTable
 
 对应文档：`todo/LootTable.md`
 
-未实现：
+以下已经实现（跟随自定义 Encounter）：
 
-- 扩展 `GameData.lootIotaTables`
-- 扩展 `GameData.lootTraitTables`
-- 扩展 `GameData.lootFirstClearTables`
-- 保证 Encounter 与三张 LootTable 使用同一个 `LootTableIndex`
-- 补齐非 null 的 `Rows`
+- 扩展 `GameData.lootIotaTables` / `lootTraitTables` / `lootFirstClearTables`
+- 三张表与 Encounter 使用同一个新下标
+- 补齐非 null 的 `Rows`（缺失项补空表）
 - 自动计算 `TotalWeight`
 - `LootIotaTable` 的 64 行限制检查
-- 与 `LootDropState` 新存档状态联调
+- `EncounterLootUtil.TryGetLootTables*` 同时读取三张表
+
+仍未实现：
+
+- 单独追加 LootTable（不跟随 Encounter）
+- 新增 Iota 种类（`RecipeSpecificationDetails.sparseIotas`）
+- 与 `LootDropState` 新存档状态的运行时联调
 
 ### 3. 自定义 Recipe / Card 种类
 
@@ -344,6 +477,7 @@ InFalsusCustomResourcesPatcher/
 ├─ Resources/                   构建时复制到插件输出目录
 │  ├─ Traits/
 │  ├─ TraitIcons/
+│  ├─ Encounters/
 │  ├─ Characters/
 │  ├─ CardAvatars/
 │  └─ Reference/
@@ -374,6 +508,7 @@ dotnet build InFalsusMods.sln
 - `InFalsusCustomResourcesPatcher.dll`
 - `Traits/`
 - `TraitIcons/`
+- `Encounters/`
 - `Reference/`
 
 会一起复制到插件目录。
@@ -386,4 +521,6 @@ dotnet build InFalsusMods.sln
    - 本项目在构建时会自动尝试将构建产物与资源文件复制到游戏`plugins`目录，无需手动复制，但需确保游戏不再运行，否则无法覆盖文件。
 - 自定义 Trait / 图标在资源重新加载后需要重新注入，插件会在 `AfterSaveAndAssetListener` 和回到主界面时刷新。
 - 自定义 Trait 数字 Id 会持久化到存档目录的 `custom_traits.sav`；修改 Trait 集合可能导致数字 Id 重排，插件会尝试重映射游戏本体存档。
+- 自定义遭遇数字 Id 会持久化到存档目录的 `custom_encounters.sav`；已有映射会复用，卸载插件后相关遭遇 Id 会失效。
+- 自定义遭遇的 `LootTable` 可以省略（复制模板）；三张 LootTable 始终会使用与遭遇相同的数字 Id 同步追加，`EncounterDetail.LootTableIndex` 由插件写入，不能手动指定。
 - `todo/` 中的内容仅代表可行性调查，不代表已经实现。

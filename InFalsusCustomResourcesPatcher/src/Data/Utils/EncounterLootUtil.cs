@@ -1,6 +1,7 @@
 using ifapp.Game.Data;
 using ifapp.Game.Data.Crafting;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using InFalsusCustomResourcesPatcher.Data.Encounters;
 using Debug = UnityEngine.Debug;
 
 namespace InFalsusCustomResourcesPatcher.Data.Utils;
@@ -20,7 +21,10 @@ public static class EncounterLootUtil
             return false;
 
         var enc = ResourcesUtil.EncounterDetails;
-        if (enc == null)
+        if (enc?.encounterDetails == null)
+            return false;
+
+        if ((uint)encounterId >= (uint)enc.encounterDetails.Length)
             return false;
 
         detail = enc.encounterDetails[encounterId];
@@ -101,6 +105,130 @@ public static class EncounterLootUtil
         return true;
     }
 
+    /// <summary>按遭遇取它的 LootIotaTable（内部使用 EncounterDetail.LootTableIndex）。</summary>
+    public static bool TryGetLootTableForEncounter(int encounterId, out LootIotaTable table)
+    {
+        table = null;
+        if (!TryGetEncounter(encounterId, out EncounterDetail detail))
+            return false;
+
+        table = GetLootTable(detail.LootTableIndex);
+        return table != null;
+    }
+
+    public static bool TryGetLootTableForEncounter(string encounterId, out LootIotaTable table)
+    {
+        table = null;
+        if (!TryResolveEncounterId(encounterId, out EncounterId id))
+            return false;
+
+        return TryGetLootTableForEncounter(id.Value, out table);
+    }
+
+    public static LootIotaTable GetLootTableForEncounter(int encounterId)
+    {
+        if (!TryGetLootTableForEncounter(encounterId, out LootIotaTable table))
+            Debug.LogError("无法找到 Encounter 的 LootTable: " + encounterId);
+
+        return table;
+    }
+
+    public static LootIotaTable GetLootTableForEncounter(string encounterId)
+    {
+        if (!TryGetLootTableForEncounter(encounterId, out LootIotaTable table))
+            Debug.LogError("无法找到 Encounter 的 LootTable: " + encounterId);
+
+        return table;
+    }
+
+    /// <summary>
+    /// 按统一的 LootTableIndex 同时取出三张表。
+    /// 自定义遭遇的三张表与原版使用同一索引空间。
+    /// </summary>
+    public static bool TryGetLootTables(
+        int lootTableIndex,
+        out LootIotaTable iotaTable,
+        out LootTraitTable traitTable,
+        out LootFirstClearTable firstClearTable)
+    {
+        iotaTable = GetLootTable(lootTableIndex);
+        traitTable = GetTraitTable(lootTableIndex);
+        firstClearTable = GetFirstClearTable(lootTableIndex);
+
+        return iotaTable != null && traitTable != null && firstClearTable != null;
+    }
+
+    public static bool TryGetLootTables(
+        int lootTableIndex,
+        out EncounterLootTables tables)
+    {
+        tables = default;
+        if (!TryGetLootTables(
+                lootTableIndex,
+                out LootIotaTable iotaTable,
+                out LootTraitTable traitTable,
+                out LootFirstClearTable firstClearTable))
+        {
+            return false;
+        }
+
+        tables = new EncounterLootTables(iotaTable, traitTable, firstClearTable);
+        return true;
+    }
+
+    public static bool TryGetLootTablesForEncounter(
+        int encounterId,
+        out EncounterLootTables tables)
+    {
+        tables = default;
+        if (!TryGetEncounter(encounterId, out EncounterDetail detail))
+            return false;
+
+        return TryGetLootTables(detail.LootTableIndex, out tables);
+    }
+
+    public static bool TryGetLootTablesForEncounter(
+        string encounterId,
+        out EncounterLootTables tables)
+    {
+        tables = default;
+        if (!TryResolveEncounterId(encounterId, out EncounterId id))
+            return false;
+
+        return TryGetLootTables(id.Value, out tables);
+    }
+
+    private static bool TryResolveEncounterId(string encounterId, out EncounterId id)
+    {
+        if (TryGetEncounter(encounterId, out id))
+            return true;
+
+        if (EncounterIdRegistry.CustomEncounterIds.TryGetValue(encounterId, out int numericId))
+        {
+            id = new EncounterId { Value = numericId };
+            return true;
+        }
+
+        id = default;
+        return false;
+    }
+
+    public static EncounterLootTables GetLootTablesForEncounter(int encounterId)
+    {
+        if (!TryGetLootTablesForEncounter(encounterId, out EncounterLootTables tables))
+            Debug.LogError("无法找到 Encounter 的 LootTable: " + encounterId);
+
+        return tables;
+    }
+
+    public static EncounterLootTables GetLootTablesForEncounter(string encounterId)
+    {
+        if (!TryGetLootTablesForEncounter(encounterId, out EncounterLootTables tables))
+            Debug.LogError("无法找到 Encounter 的 LootTable: " + encounterId);
+
+        return tables;
+    }
+
     // ---------- LootTraitTable ----------
 
     public static LootTraitTable GetTraitTable(in LootIotaTableRow row)
@@ -144,6 +272,9 @@ public static class EncounterLootUtil
 
     // ---------- LootFirstClearTable ----------
 
+    public static LootFirstClearTable GetFirstClearTable(in EncounterDetail detail)
+        => GetFirstClearTable(detail.LootTableIndex);
+
     public static LootFirstClearTable GetFirstClearTable(int index)
     {
         var tables = ResourcesUtil.GameData.lootFirstClearTables;
@@ -171,4 +302,29 @@ public static class EncounterLootUtil
 
     public static IotaDetails GetIota(in LootIotaTableRow row)
         => GetIota(row.IotaId.Value);
+}
+
+/// <summary>同一个 LootTableIndex 下的三张表。</summary>
+public readonly struct EncounterLootTables
+{
+    public LootIotaTable IotaTable { get; }
+
+    public LootTraitTable TraitTable { get; }
+
+    public LootFirstClearTable FirstClearTable { get; }
+
+    public bool IsValid =>
+        IotaTable != null &&
+        TraitTable != null &&
+        FirstClearTable != null;
+
+    public EncounterLootTables(
+        LootIotaTable iotaTable,
+        LootTraitTable traitTable,
+        LootFirstClearTable firstClearTable)
+    {
+        IotaTable = iotaTable;
+        TraitTable = traitTable;
+        FirstClearTable = firstClearTable;
+    }
 }

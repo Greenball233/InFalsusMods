@@ -40,7 +40,7 @@ Interop 中这些字段都是可读写属性，`OnAfterDeserialize()` 和 `_yLA(
 | 偏移 | 字段 | 说明 |
 |---|---|---|
 | 0x00 | `EncounterId Id` | 数组下标 + 身份 |
-| 0x04 | `_Kh Type` | 0/1，影响战斗和 UI 表现 |
+| 0x04 | `_Kh Type` | `connect = 0`（对手是其他角色）/ `reflect = 1`（对手是玩家角色的镜像），影响战斗和 UI 表现 |
 | 0x08 | `ChronologicalIndex` | 编年 / 显示序号 |
 | 0x0C | `FarChance` | 战斗参数 |
 | 0x10 | `MissChance` | 战斗参数 |
@@ -64,6 +64,21 @@ Interop 中这些字段都是可读写属性，`OnAfterDeserialize()` 和 `_yLA(
 | 0x188 | `UnlockScenarioId` | 解锁提示用的 `StoryIdentifier` |
 | 0x18C | `DifficultyRating` | 难度 |
 | 0x190 | `EncounterScenarioType` | 0/1，**1 才会进入遭遇选择列表** |
+
+> `Type` 的语义已用原版 `EncounterDetails.asset` 验证：
+> `Type = 1` 的 32 个遭遇全部满足 `PlayerCharacter == OpponentCharacter`（镜像 / reflect）；
+> `Type = 0` 的遭遇大多使用不同角色（connect）。
+> `EncounterContainer._En` 也按 `Type` 选择显示玩家图标还是对手图标。
+> 插件对 `Type = reflect` 会强制镜像 Player / Opponent 的 Character / Pose / Outfit / Expression / Bind。
+>
+> `ChronologicalIndex` 已确认是 Freeplay 回想列表的排序键：
+> `EncounterSelectLayer._vd` 用 `Comparison<EncounterDetail>` 调用 `List.Sort`，
+> 比较函数 `<>c::_Zd` 读取的是 `EncounterDetail + 8`；原版 31 个可选条目正好是 0..30。
+>
+> `FarChance` / `MissChance`：原版 106 个遭遇全部为 0；
+> 只确认它们会随 `EncounterInstance` 序列化（+36 / +40），
+> 没有找到除序列化/属性访问外的实际读取路径。
+> 因此自定义遭遇的 JSON 不暴露这两个字段，构造时固定写 0。
 
 ### EncounterId
 
@@ -144,6 +159,29 @@ EncounterDetails.OnAfterDeserialize()
 
 第一版自定义遭遇建议先使用“无映射”的方式，只保证它在 chapter 0 / Freeplay 组出现，风险最低。
 
+### 章节分组与“新增章节”可行性（IDA 验证）
+
+Freeplay 的遭遇列表按章节分组，但章节不是数据驱动的，而是硬编码在 `_l._YH` 里：
+
+- `EncounterSelectLayer._vd` 从某个静态计数（当前为 5）循环 `chapterIndex = 0..4`，对每个章节调用 `_NH._BOA(list, chapterIndex)`，再为返回非空的章节创建 `EncounterChapterDividerContainer`。
+- `_NH._BOA` 对无 `RewardData` 映射的遭遇只接受 `chapterIndex <= 0`；有映射时用 `_YH._ipA(storyId) == chapterIndex` 判断章节。
+- `_YH._ipA` 通过 10 个静态 `StoryIdentifier` 常量做范围比较，显式返回 `0/1/2/3/4`；没有“动态章节数”或可扩展的章节表。
+- `_YH._jpA` 也只处理 `0..4`，分别对应本地化文本 Id `504..508`；`_YH._IpA` 同样只处理 `0..4`，未知值回退到 chapter 1。
+- `EncounterChapterDividerContainer._md(chapterIndex)` 直接调用 `_YH._IpA(chapterIndex)` 生成章节标题。
+
+结论：
+
+| 目标 | 可行性 |
+|---|---|
+| 自定义遭遇出现在 Freeplay chapter 0 组 | ✅ 已实现（`EncounterScenarioType = 1`、无 `RewardData` 映射） |
+| 把自定义遭遇放进现有 chapter 1..4 | 需要 `RewardData` 映射到一个现有 `StoryIdentifier`，且剧情状态通过检查 |
+| 新增 chapter 5 或更多章节分组 | ❌ 仅靠运行时托管注入不可行；`_YH._ipA` / `_YH._jpA` / `_YH._IpA` 和章节计数都写死在原生代码里，需要改 `GameAssembly.dll` 或替换 UI 构建逻辑 |
+
+所以当前实现只做 Freeplay chapter 0 组，不尝试新增章节。
+
+> 实现状态（2026-12）：Freeplay 追加、名称映射、Id 持久化、三张 LootTable 同步追加已实现，见
+> `src/Data/Encounters/EncounterIdRegistry.cs` 与 `src/Data/Encounters/CustomEncounterUtil.cs`。
+
 ---
 
 ## 进入战斗
@@ -200,7 +238,7 @@ DynamicStringMappingHelper.AddOrSet<T>(map, id, idStr, text)
    - 设置 `EncounterScenarioType = 1`。
    - 设置 `ChronologicalIndex`、`DifficultyRating`、`LootTableIndex` 等。
    - 替换 `Card0..Card4`（可 clone 模板，也可用 `CardUtil.Make`）。
-   - 角色 / 姿势 / 服装 / 表情 / Bind 可先 clone 模板，保证合法。
+   - 角色 / 姿势 / 服装 / 表情 / Bind 在 JSON 中省略时从模板复制；显式填写 Player / Opponent 时五个字段必须完整。
    - `UnlockScenarioId` 默认置 0，避免误解锁提示；需要时再设置。
 4. 扩展数组：
 

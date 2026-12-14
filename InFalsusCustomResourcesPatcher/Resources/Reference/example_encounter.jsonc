@@ -1,0 +1,77 @@
+// 把本文件复制到插件目录的 Encounters/ 下，改名为 *.json 并去掉注释后才会被加载。
+// 当前版本只支持 Freeplay：EncounterScenarioType 固定为 1，UnlockScenarioId 固定为 0。
+{
+  // 本遭遇的Id，不可重复
+  "Id": "custom-enc-demo",
+  // 复制哪个原版遭遇的名称、外观、卡牌和其他未显式指定的字段。
+  // 0 表示自动选择第一个完整的 Freeplay 遭遇。
+  "TemplateEncounterId": 0
+
+  // 可选。省略时复制 TemplateEncounterId 对应的遭遇名 / 对手名。
+  // "Name": {
+  //   "English": "Demo Encounter",
+  //   "SimplifiedChinese": "演示遭遇"
+  // },
+  // "OpponentName": {
+  //   "English": "Demo Opponent",
+  //   "SimplifiedChinese": "演示对手"
+  // },
+
+  // 可选。省略时复制模板外观；填写时只覆盖显式给出的字段。对于reflect遭遇，填写的参数会镜像到另一侧，填写了不同的参数则复制玩家侧到另一侧。
+  // 可以写枚举名或数字。下面用的是 Nia 的基础外观，仅作示例。
+  // 全部枚举名见README_EncounterEnums.md
+  // "Player": {
+  //   "Character": "Nia",
+  //   "Pose": "Normal",
+  //   "Outfit": "Uniform",
+  //   "Expression": "Neutral",
+  //   "Bind": "Default"
+  // },
+  // "Opponent": {
+  //   "Character": "Nia",
+  //   "Pose": "Normal",
+  //   "Outfit": "Uniform",
+  //   "Expression": "Neutral",
+  //   "Bind": "Default"
+  // },
+
+  // 可选覆盖。不填的字段沿用模板。
+  // 指定遭遇类型。只接受小写 "connect"（0）或 "reflect"（1），也接受数字 0 / 1。
+  // "Type": "connect",
+  // 在回想列表里面的顺序。已确认 EncounterSelectLayer 会按它排序。
+  // "ChronologicalIndex": 0,
+  // 粒子奖励的抽选次数
+  // "BaseRolls": 0,
+  // 难度系数
+  // "DifficultyRating": 999,
+
+  // 可选。最多 5 张敌方卡；数组内的 null 项表示沿用模板对应位置的卡。
+  // 不填该字段或空数组时全部沿用模板。5 张卡最终都必须合法。
+  // 此外，敌方卡一般用43作为BaseId
+  // "Cards": [
+  //   {
+  //     "CardBaseId": 43,
+  //     "Color": "Red", 字符串或数字，留空则使用CardBase对应的默认颜色
+  //     "Power": 100,
+  //     "Fortitude": 100,
+  //     "RangeStart": 0,
+  //     "RangeEnd": 0,
+  //     "Traits": [] // 填写数字id（原版Trait）或字符串（自定义Trait）
+  //   }
+  // ]
+
+  // 可选。省略时复制模板的三张 LootTable；
+  // 无论是否显式指定，代码都会把三张表与遭遇使用同一个新下标同步追加。
+  // 写了就覆盖模板掉落；没有掉落可以显式写空数组。
+  // "LootTable": {
+  //   "IotaRows": [
+  //     { "Weight": 100, "IotaId": 1, "MinPotency": 1, "MaxPotency": 3, "TraitRolls": 0 }
+  //   ],
+  //   "TraitRows": [
+  //     { "Weight": 100, "TraitId": 1 }
+  //   ],
+  //   "FirstClearRows": [
+  //     { "Count": 1, "IotaId": 1, "Potency": 1, "TraitId1": 0, "TraitId2": 0, "TraitId3": 0 }
+  //   ]
+  // },
+}

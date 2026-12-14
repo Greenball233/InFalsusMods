@@ -20,6 +20,11 @@
 
 **Encounter 增删和 LootTable 增删应该一起做，使用同一个下标。**
 
+> 实现状态（2026-12）：三张表已随自定义 Encounter 同步追加，
+> 使用相同下标，见 `src/Data/Encounters/EncounterIdRegistry.cs`。
+> 自定义遭遇的 JSON 可以省略 `LootTable`，此时复制模板遭遇的三张表；
+> 显式指定则覆盖模板。独立追加 LootTable（不跟随 Encounter）仍未实现。
+
 ---
 
 ## 三张表的平行关系

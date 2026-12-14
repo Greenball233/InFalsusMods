@@ -3,6 +3,7 @@ using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
 using InFalsusCustomResourcesPatcher.Compatibility;
 using InFalsusCustomResourcesPatcher.Data.Characters;
+using InFalsusCustomResourcesPatcher.Data.Encounters;
 using InFalsusCustomResourcesPatcher.Data.Traits;
 using InFalsusCustomResourcesPatcher.Data.Utils;
 using InFalsusCustomResourcesPatcher.Diagnostics;
@@ -37,6 +38,7 @@ public class Plugin : BasePlugin
         BaseListener.RegisterAllListeners(harmony);
         BaseListener.Listen<AssetLoadListener>(() =>
         {
+            EncounterIdRegistry.CaptureVanillaEncounters();
             TraitIdRegistry.CaptureVanillaTraits();
             TraitIconUtil.CaptureVanillaTraitIconCount();
             CharacterReplacementUtil.Refresh();
@@ -49,14 +51,20 @@ public class Plugin : BasePlugin
             {
                 Log.LogError("无法初始化自定义Trait");
             }
+
+            if (!CustomEncounterUtil.Refresh())
+            {
+                Log.LogError("无法初始化自定义Encounter");
+            }
         });
         BaseListener.Listen<SaveDataLoadListener>(TraitIdRegistry.OnSaveDataLoaded);
         SceneTransitionWatcher.Transitioning += scene =>
         {
             if (scene.To != SceneTransition.HubScene) return;
-            // 回到主界面时重新读取 Traits 目录；如果数字 Id 有变化，
+            // 回到主界面时重新读取 Traits / Encounters 目录；如果数字 Id 有变化，
             // TraitIdRegistry 会先把游戏本体存档里的 TraitId 重映射掉。
             CustomTraitUtil.Refresh();
+            CustomEncounterUtil.Refresh();
         };
         // SceneTransitionWatcher.Transitioning += _ => TraitIconAssetsUtil.Dump();
         SceneTransitionWatcher.Transitioning += scene =>

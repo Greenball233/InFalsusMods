@@ -33,11 +33,7 @@ public static class CustomTraitUtil
         {
             string root = Plugin.Instance.PluginRoot;
             string plural = Path.Combine(root, "Traits");
-            if (Directory.Exists(plural))
-                return plural;
-
-            string singular = Path.Combine(root, "Trait");
-            return Directory.Exists(singular) ? singular : plural;
+            return plural;
         }
     }
 
@@ -140,10 +136,8 @@ public static class CustomTraitUtil
         string root = Plugin.Instance.PluginRoot;
         string[] directories = new[]
             {
-                Path.Combine(root, "Traits"),
-                Path.Combine(root, "Trait")
+                TraitsPath
             }
-            .Distinct(StringComparer.OrdinalIgnoreCase)
             .Where(Directory.Exists)
             .ToArray();
 
@@ -155,7 +149,9 @@ public static class CustomTraitUtil
 
         var seen = new HashSet<string>(StringComparer.Ordinal);
         foreach (string file in directories
-                     .SelectMany(d => Directory.GetFiles(d, "*.json", SearchOption.TopDirectoryOnly))
+                     .SelectMany(d => Directory.GetFiles(d, "*.json", SearchOption.AllDirectories).Concat(
+                         Directory.GetFiles(d, "*.jsonc", SearchOption.AllDirectories)
+                     ))
                      .OrderBy(f => f, StringComparer.Ordinal))
         {
             try

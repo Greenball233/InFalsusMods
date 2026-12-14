@@ -1,3 +1,4 @@
+using System.Drawing;
 using BepInEx.Logging;
 using ifapp.Game.Data;
 using InFalsusCustomResourcesPatcher.Data.Traits;
@@ -12,7 +13,7 @@ public static class CardUtil
     /// 以基础卡为模板创建一张卡，Pow/Fort 使用游戏默认值 100。
     /// </summary>
     public static CardInstance Make(int cardBaseId, params short[] traitIds)
-        => Make(cardBaseId, 100, 100, 0, 0, traitIds);
+        => Make(cardBaseId, null, 100, 100, 0, 0, traitIds);
 
     /// <summary>
     /// 以基础卡为模板创建一张卡。
@@ -20,6 +21,7 @@ public static class CardUtil
     /// </summary>
     public static CardInstance Make(
         int cardBaseId,
+        CardColorType? color, 
         double basePower,
         double baseFortitude,
         int rangeOffsetStart,
@@ -35,8 +37,9 @@ public static class CardUtil
             throw new ArgumentOutOfRangeException(nameof(cardBaseId), cardBaseId, "无效的基础卡 Id");
 
         CardInstance card = baseCards[cardBaseId];
-        if (card.CardBaseId <= 0 || card.CardColorType == CardColorType.Colorless)
+        if (card.CardBaseId <= 0)
             throw new ArgumentException("基础卡数据无效: " + cardBaseId, nameof(cardBaseId));
+        if (color != null) card.CardColorType = (CardColorType) color;
 
         traitIds ??= Array.Empty<short>();
         short[] validTraitIds = traitIds

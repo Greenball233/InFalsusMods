@@ -1,0 +1,89 @@
+{
+    "Id": "tutorial-albedo",
+    "TemplateEncounterId": 105,
+    "Name": {
+        "English": "Mei",
+        "Japanese": "メイ",
+        "Korean": "Mei",
+        "TraditionalChinese": "梅",
+        "SimplifiedChinese": "梅"
+    },
+    "OpponentName": {
+        "English": "Nia",
+        "Japanese": "ニア",
+        "Korean": "Nia",
+        "TraditionalChinese": "妮雅",
+        "SimplifiedChinese": "妮雅"
+    },
+    "Player": {
+        "Character": 1,
+        "Pose": -1,
+        "Outfit": -1,
+        "Expression": 0,
+        "Bind": 0
+    },
+    "Opponent": {
+        "Character": 0,
+        "Pose": -1,
+        "Outfit": -1,
+        "Expression": 0,
+        "Bind": 0
+    },
+    "Type": "connect",
+    "ChronologicalIndex": 31,
+    "DifficultyRating": 9178,
+    "Cards": [
+        {
+            "CardBaseId": 43,
+            "Color": 3,
+            "Power": 20000,
+            "Fortitude": 200000,
+            "RangeStart": 0,
+            "RangeEnd": 0,
+            "Traits": []
+        },
+        {
+            "CardBaseId": 43,
+            "Color": 2,
+            "Power": 100000,
+            "Fortitude": 20000,
+            "RangeStart": 0,
+            "RangeEnd": 0,
+            "Traits": [
+                4
+            ]
+        },
+        {
+            "CardBaseId": 43,
+            "Color": 1,
+            "Power": 200000,
+            "Fortitude": 20000,
+            "RangeStart": 0,
+            "RangeEnd": 0,
+            "Traits": []
+        },
+        {
+            "CardBaseId": 43,
+            "Color": 5,
+            "Power": 20000,
+            "Fortitude": 20000,
+            "RangeStart": 0,
+            "RangeEnd": 0,
+            "Traits": [
+                48,
+                42
+            ]
+        },
+        {
+            "CardBaseId": 43,
+            "Color": 4,
+            "Power": 20000,
+            "Fortitude": 100000,
+            "RangeStart": 0,
+            "RangeEnd": 0,
+            "Traits": [
+                24
+            ]
+        }
+    ]
+}
