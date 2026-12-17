@@ -1,5 +1,5 @@
 using System.Runtime.Serialization;
-using _K;
+using _l;
 using ifapp.Game.Data;
 using ifapp.Game.NovelEngine.Model;
 using InFalsusCustomResourcesPatcher.Data.Common;
@@ -31,7 +31,7 @@ public sealed class CustomEncounterDefinition
     /// 也接受数字 0 / 1。省略时沿用模板。
     /// </summary>
     [JsonConverter(typeof(EncounterTypeJsonConverter))]
-    public _Kh? Type { get; set; }
+    public _ni? Type { get; set; }
 
     public int? ChronologicalIndex { get; set; }
 
@@ -184,7 +184,7 @@ public sealed class CustomLootFirstClearRow
 public sealed class EncounterTypeJsonConverter : JsonConverter
 {
     public override bool CanConvert(Type objectType)
-        => objectType == typeof(_Kh) || objectType == typeof(_Kh?);
+        => objectType == typeof(_ni) || objectType == typeof(_ni?);
 
     public override object ReadJson(
         JsonReader reader,
@@ -200,8 +200,8 @@ public sealed class EncounterTypeJsonConverter : JsonConverter
             long raw = Convert.ToInt64(reader.Value);
             return raw switch
             {
-                0 => _Kh._rAb,
-                1 => _Kh._RAb,
+                0 => _ni._PKb,
+                1 => _ni._qKb,
                 _ => throw new JsonSerializationException(
                     $"Type 数字只能是 0 / 1，当前为 {raw}")
             };
@@ -212,8 +212,8 @@ public sealed class EncounterTypeJsonConverter : JsonConverter
             string value = (string)reader.Value;
             return value switch
             {
-                "connect" => _Kh._rAb,
-                "reflect" => _Kh._RAb,
+                "connect" => _ni._PKb,
+                "reflect" => _ni._qKb,
                 _ => throw new JsonSerializationException(
                     $"Type 字符串只允许小写 \"connect\" / \"reflect\"，当前为 \"{value}\"")
             };
@@ -225,12 +225,12 @@ public sealed class EncounterTypeJsonConverter : JsonConverter
 
     public override void WriteJson(JsonWriter writer, object value, JsonSerializer serializer)
     {
-        if (value is not _Kh type)
+        if (value is not _ni type)
         {
             writer.WriteNull();
             return;
         }
 
-        writer.WriteValue(type == _Kh._RAb ? "reflect" : "connect");
+        writer.WriteValue(type == _ni._qKb ? "reflect" : "connect");
     }
 }

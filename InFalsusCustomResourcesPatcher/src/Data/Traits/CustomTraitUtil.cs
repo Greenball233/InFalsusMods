@@ -1,4 +1,4 @@
-using _K;
+using _l;
 using ifapp.Game.Data;
 using InFalsusCustomResourcesPatcher.Data.Utils;
 using Newtonsoft.Json;
@@ -105,7 +105,7 @@ public static class CustomTraitUtil
         List<CustomTraitEffectDefinition> effectDefinitions =
             definition.Effects ?? new List<CustomTraitEffectDefinition>();
 
-        _uH icon = ResolveIcon(definition);
+        _WI icon = ResolveIcon(definition);
         var effects = new List<TraitSpecificationEffect>();
         foreach (CustomTraitEffectDefinition effectDefinition in effectDefinitions)
         {
@@ -184,7 +184,7 @@ public static class CustomTraitUtil
         return result;
     }
 
-    private static _uH ResolveIcon(CustomTraitDefinition definition)
+    private static _WI ResolveIcon(CustomTraitDefinition definition)
     {
         JToken icon = definition.Icon;
 
@@ -193,14 +193,14 @@ public static class CustomTraitUtil
 
         if (icon.Type is JTokenType.Integer or JTokenType.Float)
         {
-            // 数字只对应原版 _uH 图标。不支持把数字解释成自定义 TraitIcon。
+            // 数字只对应原版 _WI 图标。不支持把数字解释成自定义 TraitIcon。
             double raw = icon.Value<double>();
             if (raw == Math.Truncate(raw) &&
                 raw >= 0 &&
                 raw <= byte.MaxValue &&
-                Enum.IsDefined(typeof(_uH), (byte)raw))
+                Enum.IsDefined(typeof(_WI), (byte)raw))
             {
-                return (_uH)(byte)raw;
+                return (_WI)(byte)raw;
             }
 
             Plugin.Instance?.Log.LogWarning(
@@ -215,7 +215,7 @@ public static class CustomTraitUtil
             {
                 int numericIcon = TraitIconUtil.GetOrAssignTraitIconId(iconId);
                 if (numericIcon >= 0 && numericIcon <= byte.MaxValue)
-                    return (_uH)(byte)numericIcon;
+                    return (_WI)(byte)numericIcon;
 
                 Plugin.Instance?.Log.LogWarning(
                     $"自定义 Trait \"{definition.Id}\" 的 TraitIcon \"{iconId}\" 没有可用的数字 Id，回退到 0");

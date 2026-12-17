@@ -11,24 +11,24 @@ public static class ResourcesUtil
     public static GameData GameData
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => DataAccess._GAb;
+        get => DataAccess._fKb;
     }
 
     public static DynamicStringMapping DynamicStringMapping
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => DataAccess._mAb;
+        get => DataAccess._KKb;
     }
 
     public static EncounterDetails EncounterDetails
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => DataAccess._hAb;
+        get => DataAccess._FKb;
     }
 
     public static RecipeSpecificationDetails RecipeSpecificationDetails
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => DataAccess._HAb;
+        get => DataAccess._gKb;
     }
 }

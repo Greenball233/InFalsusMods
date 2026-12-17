@@ -85,7 +85,7 @@ public static class SceneTransitionWatcher
 
         MethodInfo target = AccessTools.Method(
             typeof(CoreScene),
-            nameof(CoreScene._bj));
+            nameof(CoreScene._lF));
 
         if (target == null)
         {

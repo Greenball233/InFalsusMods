@@ -1,4 +1,4 @@
-using _K;
+using _l;
 using HarmonyLib;
 using Il2CppInterop.Runtime;
 
@@ -8,11 +8,11 @@ public class SaveDataLoadListener : BaseListener
 {
     private static Action<bool> SetActive;
 
-    [HarmonyPatch(typeof(_NH), nameof(_NH._RNA))]
+    [HarmonyPatch(typeof(_qI), nameof(_qI._KAb))]
     [HarmonyPostfix]
     private static void Postfix()
     {
-        if (_NH._CEb == null)
+        if (_qI._gOb == null)
         {
             Plugin.Instance.Log.LogError("存档未初始化");
             return;

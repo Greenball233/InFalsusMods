@@ -1,5 +1,5 @@
 using System.Globalization;
-using _K;
+using _l;
 using ifapp.Game.Data;
 using Il2CppInterop.Runtime;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -250,15 +250,15 @@ public static class TraitIdRegistry
     {
         directory = null;
 
-        _NH save = SaveUtil.Instance;
+        _qI save = SaveUtil.Instance;
         if (save == null)
             return false;
 
-        _NH._OH<SingleFileSaveDataV2> container = save._DEb;
+        var container = save._hOb;
         if (container == null)
             return false;
 
-        string fullPath = container._JEb;
+        string fullPath = container._nOb;
         if (string.IsNullOrWhiteSpace(fullPath))
             return false;
 
@@ -283,42 +283,50 @@ public static class TraitIdRegistry
             if (bytes.Length == 0)
                 return true;
 
-            var il2cppBytes = new Il2CppStructArray<byte>(bytes.Length);
-            for (int i = 0; i < bytes.Length; i++)
-                il2cppBytes[i] = bytes[i];
-
-            var span = new Il2CppSystem.ReadOnlySpan<byte>(il2cppBytes);
-            SingleFileSaveDataV2 save =
-                MemoryPackSerializer.Deserialize<SingleFileSaveDataV2>(span, _NH._dEb);
-
-            GeneralSaveStateV5 general = save?.GeneralSaveState;
-            Il2CppDictionary values = general?.StoryChoiceToResult;
-            if (values == null)
-                return true;
-
-            int count = values.Count;
-            var keys = new Il2CppStringArray(count);
-            values.Keys.CopyTo(keys, 0);
-
-            for (int i = 0; i < count; i++)
+            Exception newFormatError = null;
+            try
             {
-                string key = keys[i];
-                if (!CustomIdUtil.IsValid(key, out _))
-                    continue;
+                CustomTraitIdSaveData data = CustomSaveFile.Deserialize<CustomTraitIdSaveData>(bytes);
+                if (data?.TraitIds != null)
+                {
+                    foreach (KeyValuePair<string, int> pair in data.TraitIds)
+                    {
+                        if (!CustomIdUtil.IsValid(pair.Key, out _))
+                            continue;
+                        if (pair.Value <= 0 || pair.Value > short.MaxValue)
+                            continue;
 
-                if (!values.TryGetValue(key, out string value))
-                    continue;
+                        mapping[pair.Key] = pair.Value;
+                    }
 
-                if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture,
-                        out int numericId) ||
-                    numericId <= 0 ||
-                    numericId > short.MaxValue)
-                    continue;
-
-                mapping[key] = numericId;
+                    return true;
+                }
+            }
+            catch (Exception e)
+            {
+                newFormatError = e;
             }
 
-            return true;
+            try
+            {
+                if (CustomSaveFile.TryReadLegacyGameSaveMapping(
+                        bytes, short.MaxValue, out Dictionary<string, int> legacy))
+                {
+                    mapping = legacy;
+                    if (mapping.Count > 0)
+                        SaveToDirectory(directory, mapping);
+                    return true;
+                }
+
+                return true;
+            }
+            catch (Exception legacyError)
+            {
+                Plugin.Instance?.Log.LogError(
+                    $"读取自定义 Trait 存档失败: {newFormatError?.Message ?? "新格式为空"}; " +
+                    $"旧格式兜底失败: {legacyError.Message}");
+                return false;
+            }
         }
         catch (Exception e)
         {
@@ -342,12 +350,7 @@ public static class TraitIdRegistry
     {
         try
         {
-            SingleFileSaveDataV2 save = SingleFileSaveDataV2.CreateDefault();
-            if (save == null)
-                return false;
-
-            GeneralSaveStateV5 general = save.GeneralSaveState;
-            var values = new Il2CppDictionary();
+            var data = new CustomTraitIdSaveData();
             foreach (KeyValuePair<string, int> pair in mapping)
             {
                 if (!CustomIdUtil.IsValid(pair.Key, out _) ||
@@ -355,21 +358,13 @@ public static class TraitIdRegistry
                     pair.Value > short.MaxValue)
                     continue;
 
-                values.Add(pair.Key, pair.Value.ToString(CultureInfo.InvariantCulture));
+                data.TraitIds[pair.Key] = pair.Value;
             }
 
-            general.StoryChoiceToResult = values;
-            save.GeneralSaveState = general;
-
-            Il2CppStructArray<byte> data = MemoryPackSerializer.Serialize(ref save, _NH._dEb);
-            byte[] bytes = new byte[data.Length];
-            for (int i = 0; i < bytes.Length; i++)
-                bytes[i] = data[i];
-
+            byte[] bytes = CustomSaveFile.Serialize(data);
             string path = Path.Combine(directory, SaveFileName);
             string temp = Path.Combine(directory, TempSaveFileName);
-            File.WriteAllBytes(temp, bytes);
-            File.Move(temp, path, true);
+            CustomSaveFile.WriteAtomic(path, temp, bytes);
             return true;
         }
         catch (Exception e)
@@ -1162,7 +1157,7 @@ internal sealed class CustomTraitRegistration
 {
     internal string Id { get; }
     internal CustomTraitDefinition Definition { get; }
-    internal _uH Icon { get; }
+    internal _WI Icon { get; }
     internal byte Tier { get; }
     internal TraitSpecificationEffect[] Effects { get; }
     internal DynamicStringMapping.TextMappingValues Name { get; }
@@ -1171,7 +1166,7 @@ internal sealed class CustomTraitRegistration
     internal CustomTraitRegistration(
         string id,
         CustomTraitDefinition definition,
-        _uH icon,
+        _WI icon,
         byte tier,
         TraitSpecificationEffect[] effects,
         DynamicStringMapping.TextMappingValues name,

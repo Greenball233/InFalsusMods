@@ -1,6 +1,6 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
-#
+# 
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFalsusIotaHacker", "InFalsusIotaHacker\InFalsusIotaHacker.csproj", "{ECE7DBE5-72DC-4DE8-91E7-501F1CCCA262}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFalsusCustomResourcesPatcher", "InFalsusCustomResourcesPatcher\InFalsusCustomResourcesPatcher.csproj", "{AE7CB9A3-36F1-4A1D-8C3C-73502CD608C1}"
@@ -8,6 +8,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFalsusKuukakuPhase4Patch", "InFalsusKuukakuPhase4Patch\InFalsusKuukakuPhase4Patch.csproj", "{F956A582-483E-4646-BB49-34F7C95E7113}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFalsusQoL", "InFalsusQoL\InFalsusQoL.csproj", "{CAE7BC36-FD19-403E-9986-460F982548EB}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "InFalsusModEngine", "InFalsusModEngine\InFalsusModEngine.csproj", "{35AEBEFA-8EDE-40B4-9330-C0CBAE318881}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -31,5 +33,9 @@ Global
 		{CAE7BC36-FD19-403E-9986-460F982548EB}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{CAE7BC36-FD19-403E-9986-460F982548EB}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{CAE7BC36-FD19-403E-9986-460F982548EB}.Release|Any CPU.Build.0 = Release|Any CPU
+		{35AEBEFA-8EDE-40B4-9330-C0CBAE318881}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{35AEBEFA-8EDE-40B4-9330-C0CBAE318881}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{35AEBEFA-8EDE-40B4-9330-C0CBAE318881}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{35AEBEFA-8EDE-40B4-9330-C0CBAE318881}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

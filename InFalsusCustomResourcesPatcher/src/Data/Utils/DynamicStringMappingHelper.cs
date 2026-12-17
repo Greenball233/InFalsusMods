@@ -37,20 +37,20 @@ public static class DynamicStringMappingHelper
             return;
 
         if (map.Mapping == null)
-            map._TZA();
+            map._GNb();
 
         // _uLA 是在 Ids 里找 index，这里直接用同一个 IndexOf 拿到 index。
         // 这样更新/新增分支与 _uLA 完全一致。
         int index = map.Ids?.IndexOf(id) ?? -1;
 
         DynamicStringMapping.StringTypeMapping<T> target = map;
-        DynamicStringMapping._uLA(id, idStr, text, ref target);
+        DynamicStringMapping._lYA(id, idStr, text, ref target);
 
         // _uLA 不维护 Ids；只有 index < 0（新增分支）时才补。
         if (index < 0 && target.Ids != null && target.Ids.Count != target.IdValues.Count)
             target.Ids.Add(id);
 
-        target._TZA();
+        target._GNb();
 
         Plugin.Instance?.Log.LogDebug(
             $"[TraitText] {(index < 0 ? "新增" : $"更新[{index}]")}映射 {idStr}: " +

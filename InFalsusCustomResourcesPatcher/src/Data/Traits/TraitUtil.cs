@@ -1,5 +1,5 @@
 using System.Runtime.CompilerServices;
-using _K;
+using _l;
 using ifapp.Game.Data;
 using ifapp.Game.Data.Crafting;
 using InFalsusCustomResourcesPatcher.Data.Utils;
@@ -38,13 +38,13 @@ public static class TraitUtil
         if (effects.Length > 3)
             throw new ArgumentException("Effect太多");
 
-        _uH icon = origTrait.Icon;
+        _WI icon = origTrait.Icon;
         if (!string.IsNullOrWhiteSpace(customTraitIcon))
         {
             int numericId = TraitIconUtil.GetOrAssignTraitIconId(customTraitIcon);
             if (numericId >= 0 && numericId <= byte.MaxValue)
             {
-                icon = (_uH)(byte)numericId;
+                icon = (_WI)(byte)numericId;
             }
             else
             {
@@ -57,12 +57,12 @@ public static class TraitUtil
     }
 
     /// <summary>
-    /// 用原版数字图标与 Tier 构造原版 Trait。icon 必须是原版 _uH 枚举；
+    /// 用原版数字图标与 Tier 构造原版 Trait。icon 必须是原版 _WI 枚举；
     /// 自定义图标请使用字符串 Id 的方法。
     /// </summary>
     public static TraitSpecification MakeTrait(
         short id,
-        _uH icon,
+        _WI icon,
         byte tier,
         params TraitSpecificationEffect[] effects)
     {
@@ -86,13 +86,13 @@ public static class TraitUtil
         if (numericIcon < 0 || numericIcon > byte.MaxValue)
             throw new ArgumentException($"TraitIcon \"{customTraitIconId}\" 没有可用的自定义数字 Id");
 
-        return MakeTraitInternal(id, (_uH)(byte)numericIcon, tier, effects);
+        return MakeTraitInternal(id, (_WI)(byte)numericIcon, tier, effects);
     }
 
     /// <summary>用字符串 Id 构造自定义 Trait，并使用原版数字图标。</summary>
     public static TraitSpecification MakeCustomTrait(
         string customTraitId,
-        _uH vanillaIcon,
+        _WI vanillaIcon,
         byte tier,
         params TraitSpecificationEffect[] effects)
     {
@@ -104,7 +104,7 @@ public static class TraitUtil
     /// <summary>插件内部使用：不校验 id/icon 是否为原版，供 TraitIdRegistry 注入自定义 Trait。</summary>
     internal static TraitSpecification MakeTraitInternal(
         short id,
-        _uH icon,
+        _WI icon,
         byte tier,
         params TraitSpecificationEffect[] effects)
     {
@@ -332,10 +332,10 @@ public static class TraitUtil
             TraitActivationCondition.WhenCardInRangeActivates or
             TraitActivationCondition.WhenCardInRangeDeactivates;
 
-    private static bool IsVanillaTraitIcon(_uH icon)
-        => Enum.IsDefined(typeof(_uH), (byte)icon);
+    private static bool IsVanillaTraitIcon(_WI icon)
+        => Enum.IsDefined(typeof(_WI), (byte)icon);
 
-    private static void EnsureVanillaTraitIconOrThrow(_uH icon, string method)
+    private static void EnsureVanillaTraitIconOrThrow(_WI icon, string method)
     {
         if (IsVanillaTraitIcon(icon))
             return;

@@ -7,7 +7,7 @@ public class AssetLoadListener : BaseListener
 {
     private static Action<bool> SetActive;
 
-    [HarmonyPatch(typeof(DataAccess), nameof(DataAccess._tLA))]
+    [HarmonyPatch(typeof(DataAccess), nameof(DataAccess._kYA))]
     [HarmonyPostfix]
     private static void Postfix()
     {

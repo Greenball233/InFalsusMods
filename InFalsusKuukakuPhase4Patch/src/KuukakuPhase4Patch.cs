@@ -46,7 +46,7 @@ public static class KuukakuPhase4Patch
         Type sceneType = FindSceneType();
         MethodInfo target = sceneType?
             .GetMethods(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
-            .FirstOrDefault(m => m.Name == "_kYA" && m.GetParameters().Length == 3);
+            .FirstOrDefault(m => m.Name == "_Imb" && m.GetParameters().Length == 3);
         if (target == null)
             return false;
 
@@ -58,7 +58,7 @@ public static class KuukakuPhase4Patch
 
     private static Type FindSceneType()
     {
-        Type sceneType = GameAssembly?.GetType("_E._Qe", false);
+        Type sceneType = GameAssembly?.GetType("_d._ge", false);
         if (sceneType != null)
             return sceneType;
 
@@ -66,7 +66,7 @@ public static class KuukakuPhase4Patch
         {
             try
             {
-                sceneType = assembly.GetType("_E._Qe", false);
+                sceneType = assembly.GetType("_d._ge", false);
             }
             catch
             {

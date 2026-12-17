@@ -35,7 +35,7 @@ internal static class CardDeletionDependencyPatch
     private const int MaxEncountersPerCard = 20;
 
     /// <summary>UiModal._vtA(TextParameters, TextParameters, ...) 的 IL2CPP 方法 token。</summary>
-    private const int UiModalVtAToken = 100663710;
+    private const int UiModalVtAToken = 100663794;
 
     [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
     private delegate void UiModalVtADelegate(
@@ -262,7 +262,7 @@ internal static class CardDeletionDependencyPatch
         => Marshal.ReadByte(data, deckIndex * _savedDeckStride + _savedDeckAssignedOffset) != 0;
 
     /// <summary>
-    /// 诊断：解析 Constrained2D.Calculated(_m._ti) 的字段偏移。
+    /// 诊断：解析 Constrained2D.Calculated(_n._Wj) 的字段偏移。
     /// </summary>
     private static void LogConstrained2DLayout()
     {
@@ -273,7 +273,7 @@ internal static class CardDeletionDependencyPatch
             IntPtr calcField = c2d != IntPtr.Zero
                 ? IL2CPP.GetIl2CppField(c2d, "Calculated")
                 : IntPtr.Zero;
-            IntPtr ti = IL2CPP.GetIl2CppClass("Game.UI.Common.dll", "_m", "_ti");
+            IntPtr ti = IL2CPP.GetIl2CppClass("Game.UI.Common.dll", "_n", "_Wj");
             if (c2d == IntPtr.Zero || calcField == IntPtr.Zero || ti == IntPtr.Zero)
             {
                 Plugin.Instance?.Log.LogWarning("[QoL][diag] 无法解析 Constrained2D 布局");
@@ -289,8 +289,8 @@ internal static class CardDeletionDependencyPatch
 
             foreach (string name in new[]
                      {
-                         "_qHb", "_QHb", "_rHb", "_RHb", "_sHb",
-                         "_uHb", "_UHb", "_vHb", "_wHb"
+                         "_ZRb", "_asb", "_Asb", "_bsb", "_Bsb",
+                         "_Dsb", "_esb", "_Esb", "_Fsb"
                      })
             {
                 IntPtr field = IL2CPP.GetIl2CppField(ti, name);
@@ -384,7 +384,7 @@ internal static class CardDeletionDependencyPatch
             string finalText = suffix.TrimStart('\r', '\n');
 
             text.SetTextNonLocalized(finalText);
-            modal._YtA();
+            modal._phb();
 
             LogSubTextState(modal, text, finalText.Length, "after layout");
             _diagModal = self;
@@ -579,7 +579,7 @@ internal static class CardDeletionDependencyPatch
             text.SetFontFamilyAsset(title.FontFamilyAsset);
     }
 
-    [HarmonyPatch(typeof(CardInventoryLayer), nameof(CardInventoryLayer._oT))]
+    [HarmonyPatch(typeof(CardInventoryLayer), nameof(CardInventoryLayer._VS))]
     [HarmonyPrefix]
     private static void CardInventoryLayerDeletePrefix(CardInventoryLayer __instance)
     {
@@ -587,7 +587,7 @@ internal static class CardDeletionDependencyPatch
         CardDeletionDependencyContext.Prepare(__instance);
     }
 
-    [HarmonyPatch(typeof(CardInventoryLayer), nameof(CardInventoryLayer._oT))]
+    [HarmonyPatch(typeof(CardInventoryLayer), nameof(CardInventoryLayer._VS))]
     [HarmonyPostfix]
     private static void CardInventoryLayerDeletePostfix()
     {
@@ -648,7 +648,7 @@ internal static class CardDeletionDependencyPatch
         {
             suffix = null;
 
-            if (layer == null || layer._gz == null || layer._gz.Count == 0)
+            if (layer == null || layer._cY == null || layer._cY.Count == 0)
                 return false;
 
             CardInventory inventory;
@@ -667,12 +667,12 @@ internal static class CardDeletionDependencyPatch
             // 复刻 _oT 的“最后一张”判断：
             // 只要有一张选中卡是某个 CardBaseId 的最后一张，游戏会走提示弹窗而不是删除确认弹窗，
             // 这时不应该追加依赖信息。
-            foreach (MediumCard medium in layer._gz)
+            foreach (MediumCard medium in layer._cY)
             {
                 if (medium == null)
                     continue;
 
-                int cardBaseId = medium._gIb.CardBaseId;
+                int cardBaseId = medium._PSb.CardBaseId;
                 if (inventory.NumCardsOfRecipe(cardBaseId) == 1)
                     return false;
             }
@@ -683,12 +683,12 @@ internal static class CardDeletionDependencyPatch
             var selected =
                 new List<(int cardId, int cardBaseId, double power, double fortitude, short[] traits)>();
             var seenCardIds = new HashSet<int>();
-            foreach (MediumCard medium in layer._gz)
+            foreach (MediumCard medium in layer._cY)
             {
                 if (medium == null)
                     continue;
 
-                CardInstance card = medium._gIb;
+                CardInstance card = medium._PSb;
                 if (card.CardId < 0 || !seenCardIds.Add(card.CardId))
                     continue;
 

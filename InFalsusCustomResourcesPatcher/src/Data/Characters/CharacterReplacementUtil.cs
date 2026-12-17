@@ -470,7 +470,7 @@ public static class CharacterReplacementUtil
         if (customMaterial == null)
             return false;
 
-        target._irA(customMaterial, true);
+        target._Web(customMaterial, true);
         target.gameObject.SetActive(true);
 
         if (replacement.HideOtherStandingLayers)
@@ -810,7 +810,7 @@ public static class CharacterReplacementUtil
     {
         Constrained2D self = container.self;
         if (self?._H != null)
-            self._irA(CloneMaterial(self._H), true);
+            self._Web(CloneMaterial(self._H), true);
 
         Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<Constrained2D>
             layers = container.characterContainers;
@@ -822,7 +822,7 @@ public static class CharacterReplacementUtil
         {
             Constrained2D layer = layers[i];
             if (layer?._H != null)
-                layer._irA(CloneMaterial(layer._H), true);
+                layer._Web(CloneMaterial(layer._H), true);
         }
     }
 

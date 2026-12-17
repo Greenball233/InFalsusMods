@@ -20,7 +20,7 @@
         <ThunderstoreFile Include="$(MSBuildProjectDirectory)\Resources\**\*.*" Destination="BepInEx/plugins/$(MSBuildProjectName)/%(RecursiveDir)"/>
     </ItemGroup>
 
-    <Target Name="CopyOutputToFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
+    <Target Name="CopyNewtonsoftJsonToFolder" AfterTargets="Build" Condition="'$(Configuration)' == 'Debug'">
         <MakeDir Directories="$(DllOutputDest)" Condition="!Exists('$(DllOutputDest)')"/>
 
         <ItemGroup>

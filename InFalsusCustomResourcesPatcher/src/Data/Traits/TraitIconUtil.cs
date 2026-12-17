@@ -1,4 +1,4 @@
-using _K;
+using _l;
 using HarmonyLib;
 using ifapp.Game.UI.Common;
 using Il2CppInterop.Runtime.InteropTypes.Arrays;
@@ -233,7 +233,7 @@ public static class TraitIconUtil
             }
         }
 
-        // 数字 Id 不依赖 TraitIconAssets 是否已经加载：Trait 创建时就需要拿到 _uH 值。
+        // 数字 Id 不依赖 TraitIconAssets 是否已经加载：Trait 创建时就需要拿到 _WI 值。
         // 材质写入仍然等到 TraitIconAssets 可用后再做。
         AssignPendingIconIds();
 
@@ -312,8 +312,51 @@ public static class TraitIconUtil
         Plugin.Instance?.Log.LogDebug(message);
     }
 
+    private static Shader FindSourceTraitIconShader()
+    {
+        try
+        {
+            TraitIconAssets source = _originalTraitIconAssets ?? _customTraitIconAssets;
+            if (source == null)
+                return null;
+
+            Il2CppReferenceArray<Material>[] arrays =
+            {
+                source.TraitEffectActiveToIcon,
+                source.TraitEffectPassiveToIcon,
+                source.TraitEffectActiveToIconMini,
+                source.TraitEffectPassiveToIconMini
+            };
+
+            foreach (Il2CppReferenceArray<Material> materials in arrays)
+            {
+                if (materials == null)
+                    continue;
+
+                for (int i = 0; i < materials.Length; i++)
+                {
+                    Material material = materials[i];
+                    if (material != null && material.shader != null)
+                        return material.shader;
+                }
+            }
+        }
+        catch
+        {
+            // Addressables 卸载期间原对象可能已失效，交给 Shader.Find / 下一轮重试。
+        }
+
+        return null;
+    }
+
     public static Shader GetTraitIconShader()
     {
+        // 新版游戏把 Shader 放进 Addressables，且不再在 globalgamemanagers 预加载，
+        // Shader.Find 可能返回 null；优先从当前已加载的 TraitIconAssets 原材质取 Shader。
+        Shader shader = FindSourceTraitIconShader();
+        if (shader != null)
+            return shader;
+
         return Shader.Find(ShaderName);
     }
 
@@ -323,7 +366,11 @@ public static class TraitIconUtil
     /// </summary>
     public static Material CreateIconMaterial(Texture mainTexture, string name = "Icon-Custom")
     {
-        Shader shader = GetTraitIconShader();
+        return CreateIconMaterial(mainTexture, GetTraitIconShader(), name);
+    }
+
+    private static Material CreateIconMaterial(Texture mainTexture, Shader shader, string name)
+    {
         if (shader == null)
         {
             Plugin.Instance?.Log.LogError($"找不到 Shader: {ShaderName}");
@@ -352,19 +399,19 @@ public static class TraitIconUtil
     }
 
     /// <summary>
-    /// 原版 _uH 枚举的兜底上界。实际数量以 <see cref="_uH"/> 枚举最大值为准，
+    /// 原版 _WI 枚举的兜底上界。实际数量以 <see cref="_WI"/> 枚举最大值为准，
     /// 通过 <see cref="GetVanillaTraitIconCount"/> 计算。
     /// </summary>
     public const int DefaultBaseTraitIconCount = 17;
 
     /// <summary>
-    /// 原版 TraitIcon 数量：_uH 枚举最大值 + 1，且不低于
+    /// 原版 TraitIcon 数量：_WI 枚举最大值 + 1，且不低于
     /// <see cref="DefaultBaseTraitIconCount"/>。不依赖 TraitIconAssets 是否已加载。
     /// </summary>
     private static int GetVanillaTraitIconCount()
     {
         int count = DefaultBaseTraitIconCount;
-        foreach (object value in Enum.GetValues(typeof(_uH)))
+        foreach (object value in Enum.GetValues(typeof(_WI)))
             count = Math.Max(count, Convert.ToByte(value) + 1);
 
         return count;
@@ -470,7 +517,7 @@ public static class TraitIconUtil
 
     /// <summary>
     /// 游戏原生 TraitIcon 的图标数量。自定义图标从该数字之后开始分配。
-    /// 默认由 <see cref="_uH"/> 枚举推导，不依赖 TraitIconAssets 是否已经加载；
+    /// 默认由 <see cref="_WI"/> 枚举推导，不依赖 TraitIconAssets 是否已经加载；
     /// AssetLoad 后如果读到更大的原版数组长度，就抬高上界。
     /// </summary>
     public static int BaseTraitIconCount => _baseTraitIconCount;
@@ -503,7 +550,7 @@ public static class TraitIconUtil
             return;
         }
 
-        // 以 _uH 枚举算出的原版上界为下限，避免把已经被扩容的数组误当成原版数量。
+        // 以 _WI 枚举算出的原版上界为下限，避免把已经被扩容的数组误当成原版数量。
         _baseTraitIconCount = Math.Max(_baseTraitIconCount, length);
         _capturedTraitIconAssetsId = instanceId;
     }
@@ -670,7 +717,7 @@ public static class TraitIconUtil
         TryGetIconTextures(iconId, out TraitIconTextureSet textures);
 
         // 分配数字 Id 不依赖 TraitIconAssets 是否已经加载；
-        // 只要存在贴图定义就可以先拿到稳定的 _uH 值。
+        // 只要存在贴图定义就可以先拿到稳定的 _WI 值。
         if (!TryGetAssignedIconId(iconId, out numericId))
         {
             if (textures.Active == null)
@@ -730,6 +777,13 @@ public static class TraitIconUtil
         {
             TraitIconTextureSet textures = definition.Textures;
             TraitIconMaterialSet materials = GetOrCreateMaterialSet(definition.NumericId, textures);
+            if (materials.Active == null || materials.Passive == null ||
+                materials.ActiveMini == null || materials.PassiveMini == null)
+            {
+                Plugin.Instance?.Log.LogWarning(
+                    $"自定�?TraitIcon \"{definition.IconId}\" 材质生成失败，保留 pending");
+                continue;
+            }
 
             activeIcons[definition.NumericId] = materials.Active;
             passiveIcons[definition.NumericId] = materials.Passive;
@@ -764,10 +818,13 @@ public static class TraitIconUtil
             $"TraitIconAssets write: ids=[{string.Join(", ", written)}], " +
             $"length={newLength}, remaining={PendingIconDefinitionCount()}");
 
-        return true;
+        return written.Count > 0;
     }
 
-    private static TraitIconMaterialSet GenerateTraitIconMaterial(string name, TraitIconTextureSet textures)
+    private static TraitIconMaterialSet GenerateTraitIconMaterial(
+        string name,
+        TraitIconTextureSet textures,
+        Shader shader)
     {
         var normalActiveIcon = textures.Active.ScaleTo(512, 512);
         var normalPassiveIcon = (textures.Passive ?? normalActiveIcon).ScaleTo(512, 512);
@@ -776,30 +833,54 @@ public static class TraitIconUtil
 
         string normalActiveIdStr = "Icon-CustomIconNormalActive-" + name;
         normalActiveIcon.name = normalActiveIdStr;
-        Material normalActiveMaterial = CreateIconMaterial(normalActiveIcon, normalActiveIdStr);
+        Material normalActiveMaterial = CreateIconMaterial(normalActiveIcon, shader, normalActiveIdStr);
 
         string normalPassiveIdStr = "Icon-CustomIconNormalPassive-" + name;
         if (normalPassiveIcon != normalActiveIcon) normalPassiveIcon.name = normalPassiveIdStr;
-        Material normalPassiveMaterial = CreateIconMaterial(normalPassiveIcon, normalPassiveIdStr);
+        Material normalPassiveMaterial = CreateIconMaterial(normalPassiveIcon, shader, normalPassiveIdStr);
 
         string miniActiveIdStr = "Icon-CustomIconMiniActive-" + name;
         if (miniActiveIcon != normalActiveIcon && miniActiveIcon != normalPassiveIcon)
             miniActiveIcon.name = miniActiveIdStr;
-        Material miniActiveMaterial = CreateIconMaterial(miniActiveIcon, miniActiveIdStr);
+        Material miniActiveMaterial = CreateIconMaterial(miniActiveIcon, shader, miniActiveIdStr);
 
         string miniPassiveIdStr = "Icon-CustomIconMiniPassive-" + name;
         if (miniPassiveIcon != normalPassiveIcon && miniPassiveIcon != normalPassiveIcon &&
             miniPassiveIcon != miniActiveIcon) miniPassiveIcon.name = miniPassiveIdStr;
-        Material miniPassiveMaterial = CreateIconMaterial(miniPassiveIcon, miniPassiveIdStr);
+        Material miniPassiveMaterial = CreateIconMaterial(miniPassiveIcon, shader, miniPassiveIdStr);
         return (normalActiveMaterial, normalPassiveMaterial, miniActiveMaterial, miniPassiveMaterial);
+    }
+
+    private static bool MaterialsUseShader(TraitIconMaterialSet materials, Shader shader)
+    {
+        if (materials.Active == null || materials.Passive == null ||
+            materials.ActiveMini == null || materials.PassiveMini == null)
+            return false;
+
+        return MaterialsUseShader(materials.Active, shader) &&
+               MaterialsUseShader(materials.Passive, shader) &&
+               MaterialsUseShader(materials.ActiveMini, shader) &&
+               MaterialsUseShader(materials.PassiveMini, shader);
+    }
+
+    private static bool MaterialsUseShader(Material material, Shader shader)
+    {
+        return material != null &&
+               material.shader != null &&
+               material.shader.Pointer == shader.Pointer;
     }
 
     private static TraitIconMaterialSet GetOrCreateMaterialSet(int numericId, TraitIconTextureSet textures)
     {
-        if (_customMaterialSets.TryGetValue(numericId, out TraitIconMaterialSet materials))
+        Shader shader = GetTraitIconShader();
+        if (shader == null)
+            return default;
+
+        if (_customMaterialSets.TryGetValue(numericId, out TraitIconMaterialSet materials) &&
+            MaterialsUseShader(materials, shader))
             return materials;
 
-        materials = GenerateTraitIconMaterial(numericId.ToString(), textures);
+        materials = GenerateTraitIconMaterial(numericId.ToString(), textures, shader);
         _customMaterialSets[numericId] = materials;
         return materials;
     }
@@ -827,9 +908,16 @@ public static class TraitIconUtil
             return false;
         }
 
+        Shader shader = GetTraitIconShader();
+        if (shader == null)
+        {
+            _pendingIcons.AddRange(list);
+            return false;
+        }
+
         int baseIndex = Math.Max(baseCount, assets.TraitEffectActiveToIcon?.Length ?? 0);
         var materials = list.Select((t, i) =>
-            GenerateTraitIconMaterial((baseIndex + i).ToString(), t));
+            GenerateTraitIconMaterial((baseIndex + i).ToString(), t, shader));
         ids = AppendMaterialsTo(baseIndex, materials.ToArray());
         return ids.Length > 0;
     }
@@ -837,7 +925,7 @@ public static class TraitIconUtil
     /// <summary>
     /// 预先给所有 pending 的自定义图标分配数字 Id。
     /// 只依赖 <see cref="BaseTraitIconCount"/>，不要求 TraitIconAssets 已经加载，
-    /// 这样 Trait 创建阶段拿到的 _uH 值与之后真正写入材质时一致。
+    /// 这样 Trait 创建阶段拿到的 _WI 值与之后真正写入材质时一致。
     /// </summary>
     private static void AssignPendingIconIds()
     {
@@ -927,9 +1015,13 @@ public static class TraitIconUtil
         if (baseCount < 0)
             return false;
 
+        Shader shader = GetTraitIconShader();
+        if (shader == null)
+            return false;
+
         int baseIndex = Math.Max(baseCount, assets.TraitEffectActiveToIcon?.Length ?? 0);
         var materials = _pendingIcons.Select((t, i) =>
-            GenerateTraitIconMaterial((baseIndex + i).ToString(), t));
+            GenerateTraitIconMaterial((baseIndex + i).ToString(), t, shader));
         ids = AppendMaterialsTo(baseIndex, materials.ToArray());
         _pendingIcons.Clear();
         return true;
@@ -1014,7 +1106,7 @@ public static class TraitIconUtil
     private static int _baseTraitIconCount = GetVanillaTraitIconCount();
     private static int _capturedTraitIconAssetsId = int.MinValue;
 
-    [HarmonyPatch(typeof(TraitIcon), nameof(TraitIcon._qsA))]
+    [HarmonyPatch(typeof(TraitIcon), nameof(TraitIcon._jFb))]
     [HarmonyPrefix]
     private static void PatchTraitIcon(TraitIcon __instance)
     {

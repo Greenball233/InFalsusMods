@@ -41,24 +41,24 @@ public static class EncounterLootUtil
     {
         id = default;
 
-        var enc = DataAccess._hAb;
+        var enc = DataAccess._FKb;
         if (enc == null)
             return false;
 
-        return enc._bmA(encounterId, out id);
+        return enc._sYA(encounterId, out id);
     }
 
     public static string GetEncounterStringId(int encounterId)
     {
-        var enc = DataAccess._hAb;
+        var enc = DataAccess._FKb;
         if (enc == null)
             return null;
 
         var id = new EncounterId { Value = encounterId };
-        if (!enc._YLA(id))
+        if (!enc._PYA(id))
             return null;
 
-        return enc._AmA(id);
+        return enc._RYA(id);
     }
 
     // ---------- LootIotaTable ----------

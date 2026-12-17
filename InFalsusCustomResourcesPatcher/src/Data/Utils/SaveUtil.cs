@@ -3,8 +3,8 @@ using ifapp.Game.Common;
 using ifapp.Game.Data;
 using Il2CppInterop.Runtime;
 using IotaHashSet = Il2CppSystem.Collections.Generic.HashSet<ifapp.Game.Data.IotaInstance>;
-using SaveManager = _K._NH;
-using SaveDataState = _K._rH;
+using SaveManager = _l._qI;
+using SaveDataState = _l._TI;
 
 namespace InFalsusCustomResourcesPatcher.Data.Utils;
 
@@ -17,7 +17,7 @@ public static class SaveUtil
     public static SaveManager Instance
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]
-        get => SaveManager._CEb;
+        get => SaveManager._gOb;
     }
 
     // ---------------- 通用 ----------------
@@ -34,12 +34,12 @@ public static class SaveUtil
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Save(this SaveManager manager, Action<SaveDataState> callback) =>
-        manager._SoA(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SaveDataState>>(callback));
+        manager._ubb(DelegateSupport.ConvertDelegate<Il2CppSystem.Action<SaveDataState>>(callback));
 
     // ---------------- Card ----------------
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static CardInventory GetCardInventory(this SaveManager manager) => manager._uNA();
+    public static CardInventory GetCardInventory(this SaveManager manager) => manager._nAb();
 
     public static bool TryGetCardInventory(out CardInventory inventory)
     {
@@ -94,7 +94,7 @@ public static class SaveUtil
     // ---------------- Iota ----------------
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static IotaInventory GetIotaInventory(this SaveManager manager) => manager._UNA();
+    public static IotaInventory GetIotaInventory(this SaveManager manager) => manager._NAb();
 
     // 存档管理器还没初始化时会返回 false。
     public static bool TryGetIotaInventory(out IotaInventory inventory)

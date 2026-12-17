@@ -97,8 +97,8 @@ internal static class OfficialChartJudgementCountDump
         if (_prepared)
             return true;
 
-        SongData songData = DataAccess._JAb;
-        ifapp.Game.PackData packData = DataAccess._lAb;
+        SongData songData = DataAccess._iKb;
+        ifapp.Game.PackData packData = DataAccess._JKb;
         if (songData == null || packData == null)
             return false;
 
@@ -286,11 +286,11 @@ internal static class OfficialChartJudgementCountDump
     {
         // 使用游戏自己的谱面加载/解析入口：
         // _s._VA(name) 内部从 Addressables 读取谱面，并交给 _S._Gab 解析成逻辑谱面。
-        B._R loaded = B._s._VA(chart.ChartKey);
+        B._P loaded = B._q._TA(chart.ChartKey);
         if (loaded == null)
             throw new InvalidOperationException("_s._VA 返回 null");
 
-        var tuple = loaded._rC;
+        var tuple = loaded._mC;
         if (tuple == null)
             throw new InvalidOperationException("逻辑谱面 tuple 为 null");
 
@@ -315,10 +315,10 @@ internal static class OfficialChartJudgementCountDump
 
         for (int i = 0; i < noteCount; i++)
         {
-            B._fA note = notes[i];
-            int type = (int)note._be;
-            int startMs = note._Be;
-            int endMs = note._ce;
+            B._cA note = notes[i];
+            int type = (int)note._ND;
+            int startMs = note._oD;
+            int endMs = note._OD;
             int points = CountNoteJudgementPoints(type, startMs, endMs, defaultBpm, events);
 
             totalPoints += points;
@@ -359,7 +359,7 @@ internal static class OfficialChartJudgementCountDump
         int startMs,
         int endMs,
         double defaultBpm,
-        Il2CppSystem.Collections.Generic.List<B._eA> events)
+        Il2CppSystem.Collections.Generic.List<B._bA> events)
     {
         // _pb 在事件列表中顺序扫描：遇到第一个时间大于 note.Start 的 BPM 事件就停止；
         // 否则记录 BPM 事件的值作为当前 BPM。
@@ -368,15 +368,15 @@ internal static class OfficialChartJudgementCountDump
         {
             for (int i = 0; i < events.Count; i++)
             {
-                B._eA ev = events[i];
-                int eventType = (int)ev._UD;
+                B._bA ev = events[i];
+                int eventType = (int)ev._hD;
                 if (eventType != 1 && eventType != 2)
                     continue;
 
-                if (ev._uD > startMs)
+                if (ev._GD > startMs)
                     break;
 
-                bpm = ev._wD;
+                bpm = ev._ID;
             }
         }
 

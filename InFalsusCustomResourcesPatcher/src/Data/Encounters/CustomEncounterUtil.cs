@@ -1,5 +1,5 @@
 using System.Globalization;
-using _K;
+using _l;
 using ifapp.Game.Data;
 using ifapp.Game.Data.Crafting;
 using ifapp.Game.NovelEngine.Model;
@@ -220,7 +220,7 @@ public static class CustomEncounterUtil
         ApplyCards(ref detail, definition);
 
         // 当前版本只做 Freeplay：必须进入遭遇选择列表，但不挂 RewardData / 剧情。
-        detail.EncounterScenarioType = (_Jh)1;
+        detail.EncounterScenarioType = (_l._mi)1;
         detail.UnlockScenarioId = default;
         detail.Id = default;
 
@@ -277,7 +277,7 @@ public static class CustomEncounterUtil
         DynamicStringMapping.TextMappingValues derivedOpponentName =
             GetCharacterName(detail.OpponentCharacter, upper: true);
 
-        if (detail.Type == _Kh._RAb)
+        if (detail.Type == _ni._qKb)
         {
             // reflect 的对手就是镜像角色，直接使用有效角色的翻译名。
             opponentName = derivedOpponentName ??
@@ -404,7 +404,7 @@ public static class CustomEncounterUtil
             EncounterDetail candidate = encounterDetails.encounterDetails[i];
             if (candidate.Id.Value != i)
                 continue;
-            if (candidate.EncounterScenarioType != (_Jh)1)
+            if (candidate.EncounterScenarioType != (_l._mi)1)
                 continue;
             if (!HasValidCards(candidate))
                 continue;
@@ -500,7 +500,7 @@ public static class CustomEncounterUtil
         ref EncounterDetail detail,
         CustomEncounterDefinition definition)
     {
-        if (detail.Type != _Kh._RAb)
+        if (detail.Type != _ni._qKb)
             return;
 
         CharacterIdentifier character;
@@ -673,13 +673,13 @@ public static class CustomEncounterUtil
 
     private static bool ValidateDetail(in EncounterDetail detail, string encounterId)
     {
-        if (!Enum.IsDefined(typeof(_Kh), detail.Type))
+        if (!Enum.IsDefined(typeof(_ni), detail.Type))
         {
             Plugin.Instance?.Log.LogError($"自定义遭遇 \"{encounterId}\" 的 Type 无效");
             return false;
         }
 
-        if (!Enum.IsDefined(typeof(_Jh), detail.EncounterScenarioType))
+        if (!Enum.IsDefined(typeof(_l._mi), detail.EncounterScenarioType))
         {
             Plugin.Instance?.Log.LogError($"自定义遭遇 \"{encounterId}\" 的 EncounterScenarioType 无效");
             return false;

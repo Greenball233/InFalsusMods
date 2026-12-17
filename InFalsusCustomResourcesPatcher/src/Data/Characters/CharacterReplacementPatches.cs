@@ -170,14 +170,14 @@ internal static class CharacterReplacementPatches
         SetRecipeSceneActive(false);
     }
 
-    [HarmonyPatch(typeof(HubScene), nameof(HubScene._tK))]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene._xI))]
     [HarmonyPrefix]
     private static void HubSceneSetCharacterPrefix()
     {
         EnterHubNameContext();
     }
 
-    [HarmonyPatch(typeof(HubScene), nameof(HubScene._tK))]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene._xI))]
     [HarmonyFinalizer]
     private static Exception HubSceneSetCharacterFinalizer(Exception __exception)
     {
@@ -185,14 +185,14 @@ internal static class CharacterReplacementPatches
         return __exception;
     }
 
-    [HarmonyPatch(typeof(HubScene), nameof(HubScene._wK))]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene._aj))]
     [HarmonyPrefix]
     private static void HubSceneRefreshCharacterNamePrefix()
     {
         EnterHubNameContext();
     }
 
-    [HarmonyPatch(typeof(HubScene), nameof(HubScene._wK))]
+    [HarmonyPatch(typeof(HubScene), nameof(HubScene._aj))]
     [HarmonyFinalizer]
     private static Exception HubSceneRefreshCharacterNameFinalizer(Exception __exception)
     {
@@ -232,7 +232,7 @@ internal static class CharacterReplacementPatches
             force: true);
     }
 
-    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), nameof(SwappableStandingCharacterContainer._lq))]
+    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), nameof(SwappableStandingCharacterContainer._cp))]
     [HarmonyPrefix]
     private static void SwappableStandingCharacterContainerSwapPrefix(
         SwappableStandingCharacterContainer __instance)
@@ -242,7 +242,7 @@ internal static class CharacterReplacementPatches
         CharacterReplacementUtil.ApplyToSwappableAll(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), nameof(SwappableStandingCharacterContainer._lq))]
+    [HarmonyPatch(typeof(SwappableStandingCharacterContainer), nameof(SwappableStandingCharacterContainer._cp))]
     [HarmonyPostfix]
     private static void SwappableStandingCharacterContainerSwapPostfix(
         SwappableStandingCharacterContainer __instance,
@@ -269,42 +269,42 @@ internal static class CharacterReplacementPatches
             force);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._iI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._sf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerShowPrefix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._II))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Sf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerSelectPrefix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._jI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._tf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerUpdatePrefix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._GI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Qf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerUpdate2Prefix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._MI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Wf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerUpdate3Prefix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance, force: true);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._mI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._wf))]
     [HarmonyPrefix]
     private static void CharacterSelectLayerRefreshPrefix(CharacterSelectLayer __instance)
     {
@@ -328,42 +328,42 @@ internal static class CharacterReplacementPatches
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._iI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._sf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerShowPostfix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._II))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Sf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerSelectPostfix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._jI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._tf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerUpdatePostfix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._GI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Qf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerUpdate2Postfix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._MI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._Wf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerUpdate3Postfix(CharacterSelectLayer __instance)
     {
         ApplyCharacterSelectContainers(__instance);
     }
 
-    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._mI))]
+    [HarmonyPatch(typeof(CharacterSelectLayer), nameof(CharacterSelectLayer._wf))]
     [HarmonyPostfix]
     private static void CharacterSelectLayerRefreshPostfix(CharacterSelectLayer __instance)
     {
@@ -372,7 +372,7 @@ internal static class CharacterReplacementPatches
 
     // ---------- 卡牌界面角色头像 ----------
 
-    [HarmonyPatch(typeof(RecipeSelectedLayerMaterials), nameof(RecipeSelectedLayerMaterials._WX))]
+    [HarmonyPatch(typeof(RecipeSelectedLayerMaterials), nameof(RecipeSelectedLayerMaterials._jx))]
     [HarmonyPrefix]
     private static bool RecipeSelectedLayerMaterialsIconPrefix(
         RecipeSelectedLayerMaterials __instance,
@@ -401,7 +401,7 @@ internal static class CharacterReplacementPatches
             __instance.selectedLayerMaterials = materials;
     }
 
-    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._LX))]
+    [HarmonyPatch(typeof(RecipeSelectedLayer), nameof(RecipeSelectedLayer._yW))]
     [HarmonyPrefix]
     private static void RecipeSelectedLayerListPrefix(RecipeSelectedLayer __instance)
     {
@@ -459,7 +459,7 @@ internal static class CharacterReplacementPatches
         ReplaceCenterCardMaterials(__instance.centerRecipeCardContainer);
     }
 
-    [HarmonyPatch(typeof(CenterRecipeCardContainer), nameof(CenterRecipeCardContainer._cu))]
+    [HarmonyPatch(typeof(CenterRecipeCardContainer), nameof(CenterRecipeCardContainer._Jt))]
     [HarmonyPrefix]
     private static void CenterRecipeCardContainerResetPrefix(CenterRecipeCardContainer __instance)
     {

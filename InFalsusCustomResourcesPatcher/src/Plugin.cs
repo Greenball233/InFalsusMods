@@ -32,6 +32,7 @@ public class Plugin : BasePlugin
         Log.LogInfo("已加载: v" + bepInPlugin.Version);
         Harmony harmony = new Harmony(bepInPlugin.GUID);
         CustomSongDetourBridge.Init(harmony);
+        SceneTransitionWatcher.Install(harmony);
         TraitIconUtil.Init(harmony);
         CharacterReplacementCatalog.Init();
         CharacterReplacementUtil.Init(harmony);
@@ -71,6 +72,7 @@ public class Plugin : BasePlugin
         {
             if (scene.To != SceneTransition.HubScene) return;
             Shader shader = Shader.Find("Unlit/StenciledUnlitSpriteVertexColorMaskable");
+            if (shader == null) return;
             Material material = new Material(shader);
             Instance.Log.LogInfo("\n" + MaterialDumpUtil.Dump(material));
         };
