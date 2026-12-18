@@ -12,7 +12,13 @@ namespace InFalsusConsole.Input;
 /// </summary>
 internal static class InputHarmony
 {
-    private const string HarmonyId = "com.greenball233.infalsus.lagrangescore.input";
+    private const string HarmonyId = "com.greenball233.console.input";
+
+    private static readonly HashSet<string> KnownPatchers = new()
+    {
+        HarmonyId,
+        "com.greenball233.infalsus.lagrangescore.input"
+    };
 
     private static readonly MethodInfo Target = typeof(InputManager).GetMethod(
         nameof(InputManager.ProcessEventOnInputReceiver),
@@ -53,11 +59,24 @@ internal static class InputHarmony
             // afterwards lets us override the resolver for this one method only.
             PatchManager.ResolvePatcher += ResolvePatcher;
 
-            MethodPatcher resolved = Target.GetMethodPatcher();
-            if (!ReferenceEquals(resolved, _patcher))
+            Patches patchInfo = Harmony.GetPatchInfo(Target);
+
+            bool hasOtherPatches = patchInfo != null && patchInfo.Owners.Count > 0;
+
+            if (hasOtherPatches)
             {
-                Fail("Another Harmony patcher resolver claimed the input method.");
-                return;
+                HashSet<string> set = patchInfo.Owners.ToHashSet();
+                set.ExceptWith(KnownPatchers);
+                if (set.Count != 0)
+                {
+                    Fail("Another Harmony patcher resolver claimed the input method.");
+                    return;
+                }
+
+                foreach (string patcher in KnownPatchers)
+                {
+                    Harmony.UnpatchID(patcher);
+                }
             }
 
             _harmony = new Harmony(HarmonyId);

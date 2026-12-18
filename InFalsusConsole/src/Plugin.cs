@@ -2,6 +2,7 @@ using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.Unity.IL2CPP;
+using InFalsusConsole.Compability;
 using InFalsusConsole.Input;
 using UnityEngine.InputSystem;
 
@@ -49,6 +50,7 @@ public class Plugin : BasePlugin
         {
             NativeConsole.Show("终端");
         });
+        InFalsusSubtractiveScore.Init();
 
         Log.LogInfo("InFalsus Console 已加载。");
     }
