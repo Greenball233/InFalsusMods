@@ -28,6 +28,19 @@ public static class CommandRegister
 
             SaveModifier.RefreshIotaInventory(c);
         }, "刷新粒子库"));
+        set.Add(new ConsoleCommand("arcadeunlock", c =>
+        {
+            try
+            {
+                SaveModifier.UnlockAllDiveRecordSongs();
+                c.WriteLine("解锁成功！");
+            }
+            catch (Exception e)
+            {
+                c.WriteLine("错误：无法解锁");
+                c.WriteLine(e.ToString());
+            }
+        }, "解锁探潜记录里的全部曲目"));
         try
         {
             NativeConsole.LoadCommandSet(set);

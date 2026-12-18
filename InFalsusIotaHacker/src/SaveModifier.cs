@@ -1,4 +1,6 @@
+using System.Reflection;
 using ifapp.Game.Data;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 using InFalsusConsole;
 using InFalsusCustomResourcesPatcher.Data.Traits;
 using InFalsusCustomResourcesPatcher.Data.Utils;
@@ -162,7 +164,7 @@ public static class SaveModifier
 
     public static void RefreshIotaInventory(IWritable writable = null)
     {
-        writable ??= (ManualLogSourceWriter) Plugin.Instance.Log;
+        writable ??= (ManualLogSourceWriter)Plugin.Instance.Log;
         if (!_canOverride)
         {
             writable.WriteLine("错误：粒子库未生成");
@@ -272,6 +274,56 @@ public static class SaveModifier
             TraitActivationCondition.WhileNotInThisCardRange => TraitGroup.RangelessDominant, // 范围外
             _ => throw new ArgumentOutOfRangeException()
         };
+    }
+
+    public static void UnlockAllDiveRecordSongs()
+    {
+        if (!ResourcesUtil.Initialized) return;
+        List<SongInfo> targets = new();
+        Il2CppReferenceArray<SongInfo> songDataAllSongInfo = ResourcesUtil.SongData.allSongInfo;
+        for (int i = 0; i < songDataAllSongInfo.Length; i++)
+        {
+            SongInfo songInfo = songDataAllSongInfo[i];
+            if (songInfo == null || songInfo.Id.IsInvalid || !songInfo.IsDiveRecord) continue;
+            targets.Add(songInfo);
+        }
+
+        if (targets.Count < 1) return;
+
+        if (!SaveUtil.TryGetArcadeModeSaveState(out var save)) return;
+        TutorialFlagsV2[] flags =
+        {
+            TutorialFlagsV2.ArcadeModeSongSelect,
+            TutorialFlagsV2.ArcadeModeSongSelectCurrencyObtained,
+            TutorialFlagsV2.ArcadeModeDiveRecordScreenResults_FirstCurrency,
+            TutorialFlagsV2.ArcadeModeDiveRecordScreenResults_FirstChallengeComplete,
+            TutorialFlagsV2.ArcadeModeDiveRecordScreenResults_FirstChallengeFail,
+            TutorialFlagsV2.ArcadeModeDiveRecordScreen,
+            TutorialFlagsV2.ArcadeMode_Results_FirstCurrency,
+            TutorialFlagsV2.ArcadeMode_Results_FirstClear,
+            TutorialFlagsV2.ArcadeMode_Results_FirstFail,
+            TutorialFlagsV2.ArcadeMode_Congratulations_AllSongsAnyDifficulty,
+            TutorialFlagsV2.ArcadeMode_Congratulations_AllSongsAllDifficulty,
+        };
+
+        foreach (TutorialFlagsV2 flag in flags)
+        {
+            SaveUtil.SetTutorialFlag(flag);
+        }
+
+        save.arcadeCurrency = 9178;
+        // ReSharper disable once ForCanBeConvertedToForeach
+        for (var i = 0; i < targets.Count; i++)
+        {
+            var songInfo = targets[i];
+            save.UpdateArcadeModeInterferenceLevel(
+                ref songInfo,
+                ArcadeModeSongStateV2.InterferenceLevel.None
+            );
+            save.UpdateArcadeStateForClear(ref songInfo, ChartDifficultyFlag.Forbidden);
+        }
+
+        SaveUtil.Save(_ => { });
     }
 }
 

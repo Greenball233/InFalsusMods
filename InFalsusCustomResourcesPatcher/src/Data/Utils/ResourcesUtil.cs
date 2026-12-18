@@ -20,6 +20,12 @@ public static class ResourcesUtil
         get => DataAccess._KKb;
     }
 
+    public static SongData SongData
+    {
+        [MethodImpl(MethodImplOptions.AggressiveInlining)]
+        get => DataAccess._iKb;
+    }
+
     public static EncounterDetails EncounterDetails
     {
         [MethodImpl(MethodImplOptions.AggressiveInlining)]

@@ -104,6 +104,8 @@ Resources/TraitIcons/<图标字符串 Id>/
 - `TryGetIotaInventory` / `GetIotaInventory`
 - `SnapshotIotas` / `ReplaceAllIotas` / `RestoreIotas`
 - `TotalIotaCount`
+- `TryGetArcadeModeSaveState` / `GetArcadeModeSaveState`
+- `GetArcadeModeSongState` / `UpdateArcadeModeSongState` / `ClearArcadeModeSongState`
 - 统一的手动存档回调
 
 `CardUtil.Make`：

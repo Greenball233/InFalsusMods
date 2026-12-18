@@ -1,5 +1,6 @@
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
+using ifapp.Game.Data;
 using InFalsusCustomResourcesPatcher.Data.Traits;
 using InFalsusCustomResourcesPatcher.Listeners;
 using InFalsusCustomResourcesPatcher.Listeners.Logic;

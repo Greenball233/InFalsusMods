@@ -5,6 +5,7 @@ using Il2CppInterop.Runtime;
 using IotaHashSet = Il2CppSystem.Collections.Generic.HashSet<ifapp.Game.Data.IotaInstance>;
 using SaveManager = _l._qI;
 using SaveDataState = _l._TI;
+using InterferenceLevel = ifapp.Game.Data.ArcadeModeSongStateV2.InterferenceLevel;
 
 namespace InFalsusCustomResourcesPatcher.Data.Utils;
 
@@ -21,6 +22,16 @@ public static class SaveUtil
     }
 
     // ---------------- 通用 ----------------
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static void SetTutorialFlag(TutorialFlagsV2 flag)
+    {
+        SaveManager save = Instance;
+        if (save == null)
+            throw new InvalidOperationException("SaveManager is not ready yet.");
+
+        save._Ybb(flag);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void Save(Action<SaveDataState> callback)
@@ -207,5 +218,51 @@ public static class SaveUtil
             total += buffer[i].Count;
 
         return total;
+    }
+
+    // ---------------- ArcadeModeSongStateV2 ----------------
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ArcadeModeSaveStateV2 GetArcadeModeSaveState(this SaveManager manager) => manager._OAb();
+
+    public static bool TryGetArcadeModeSaveState(out ArcadeModeSaveStateV2 state)
+    {
+        state = null;
+        SaveManager save = Instance;
+        if (save == null)
+            return false;
+
+        state = save.GetArcadeModeSaveState();
+        return state != null;
+    }
+
+    public static ArcadeModeSaveStateV2 GetArcadeModeSaveState()
+    {
+        if (!TryGetArcadeModeSaveState(out ArcadeModeSaveStateV2 state))
+            throw new InvalidOperationException("ArcadeModeSaveStateV2 is not ready yet.");
+        return state;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ArcadeModeSongStateV2 GetArcadeModeSongState(
+        ArcadeModeSaveStateV2 saveState,
+        ref SongInfo songInfo) => saveState.GetArcadeModeSongState(ref songInfo);
+
+    public static void UpdateArcadeModeSongState(
+        ArcadeModeSaveStateV2 saveState,
+        ref SongInfo songInfo,
+        InterferenceLevel level)
+    {
+        saveState.UpdateArcadeModeInterferenceLevel(ref songInfo, level);
+        Save(_ => Plugin.Instance?.Log.LogInfo("更新 ArcadeModeSongStateV2 后保存成功"));
+    }
+
+    public static void ClearArcadeModeSongState(
+        ArcadeModeSaveStateV2 saveState,
+        ref SongInfo songInfo,
+        ChartDifficultyFlag difficulty)
+    {
+        saveState.UpdateArcadeStateForClear(ref songInfo, difficulty);
+        Save(_ => Plugin.Instance?.Log.LogInfo("更新 ArcadeModeSongStateV2 通关状态后保存成功"));
     }
 }
