@@ -2,11 +2,12 @@
 
 《In Falsus》的 BepInEx 6 IL2CPP 插件集合。
 
-仓库目前包含三个插件，共享同一套全局构建配置：
+仓库目前包含四个插件，共享同一套全局构建配置：
 
 - 自定义资源 / Trait 基础设施
 - 根据配置修改玩家存档
 - Kuukaku 第四阶段血量特判补丁
+- Win32 原生控制台与命令分发基础设施
 
 ---
 
@@ -17,6 +18,7 @@
 | [`InFalsusCustomResourcesPatcher`](InFalsusCustomResourcesPatcher/README.md) | `com.greenball233.customresourcespatcher` | 无 | 自定义 Trait / Trait 图标、角色显示替换、存档与卡牌/Iota 工具、监听器基础设施 |
 | [`InFalsusIotaHacker`](InFalsusIotaHacker/README.md) | `com.greenball233.iotahacker` | 硬依赖 `InFalsusCustomResourcesPatcher` | 根据配置生成 Iota 库存、追加 Trait、发放卡牌 |
 | [`InFalsusKuukakuPhase4Patch`](InFalsusKuukakuPhase4Patch/README.md) | `com.greenball233.kuukakupatch` | 无 | 跳过故事模式 Kuukaku 第四阶段把玩家 HP 置 0 的特判 |
+| [`InFalsusConsole`](InFalsusConsole/README.md) | `com.greenball233.console` | 无 | 可复用的 Win32 原生控制台会话与命令分发，支持多命令集与 Win11 conhost 强制 |
 
 依赖关系：
 
@@ -25,7 +27,10 @@ InFalsusIotaHacker
   └─ 硬依赖 InFalsusCustomResourcesPatcher
 
 InFalsusKuukakuPhase4Patch
-  └─ 独立插件，不依赖其他两个项目
+  └─ 独立插件，不依赖其他项目
+
+InFalsusConsole
+  └─ 独立插件，可供其他模组按需依赖
 ```
 
 ---
@@ -45,6 +50,10 @@ InFalsusIotaHacker/
 ├─ InFalsusKuukakuPhase4Patch/
 │  ├─ src/
 │  └─ InFalsusKuukakuPhase4Patch.csproj
+├─ InFalsusConsole/
+│  ├─ src/
+│  ├─ README.md
+│  └─ InFalsusConsole.csproj
 ├─ Directory.Build.props         全局属性与游戏程序集引用
 ├─ Directory.Build.targets       全局 NuGet 依赖与构建后复制
 ├─ ProjectSettings.props         本地游戏路径（gitignored）

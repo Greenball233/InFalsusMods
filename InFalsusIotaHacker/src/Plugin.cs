@@ -25,8 +25,9 @@ public class Plugin : BasePlugin
         BepInPlugin bepInPlugin = MetadataHelper.GetMetadata(this);
         Log.LogInfo("已加载: v" + bepInPlugin.Version);
         Configuration.Init(Config);
+        CommandRegister.Init();
         BaseListener.Listen<AfterSaveAndAssetListener>(SaveModifier.InitTargetIotaInventory);
-        BaseListener.Listen<AfterSaveAndAssetListener>(SaveModifier.AddCard);
+        BaseListener.Listen<AfterSaveAndAssetListener>(SaveModifier.TryAddCard);
         SceneTransitionWatcher.Transitioning += scene =>
         {
             if (scene.To != SceneTransition.HubScene) return;

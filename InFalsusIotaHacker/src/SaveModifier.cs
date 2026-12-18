@@ -1,7 +1,9 @@
 using ifapp.Game.Data;
+using InFalsusConsole;
 using InFalsusCustomResourcesPatcher.Data.Traits;
 using InFalsusCustomResourcesPatcher.Data.Utils;
 using InFalsusIotaHacker.Config;
+using JetBrains.Annotations;
 
 namespace InFalsusIotaHacker;
 
@@ -150,33 +152,53 @@ public static class SaveModifier
         _canOverride = true;
     }
 
-    public static void OverrideSave(bool force = false)
+    public static void OverrideSave()
     {
         if (!_canOverride) return;
-        if (!force && _overrided) return;
+        if (_overrided) return;
         _overrided = true;
+        RefreshIotaInventory();
+    }
+
+    public static void RefreshIotaInventory(IWritable writable = null)
+    {
+        writable ??= (ManualLogSourceWriter) Plugin.Instance.Log;
+        if (!_canOverride)
+        {
+            writable.WriteLine("错误：粒子库未生成");
+            return;
+        }
+
         ushort countPerIota = Configuration.CountPerIota;
         ushort potencyPerIota = Configuration.PotencyPerIota;
         IotaInstance[] iotas = _generatedIotaInstance
             .Select(t => IotaUtil.Make(t.id, potencyPerIota, countPerIota, t.t1, t.t2, t.t3))
             .ToArray();
         SaveUtil.ReplaceAllIotas(iotas);
+        writable.WriteLine("已成功更新粒子库");
     }
 
-    public static void AddCard()
+    public static void TryAddCard()
     {
         if (!Configuration.PushCardConfig.Value) return;
         Configuration.PushCardConfig.Value = false;
         Configuration.Save();
-        string[] values = Configuration.CardInfoConfig.Value.Split(';',
-            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        AddCards(Configuration.CardInfoConfig.Value.Split(';',
+            StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    public static void AddCards(string[] values, Action<string> stdOut = null, Action<string> stdErr = null)
+    {
+        stdOut ??= Plugin.Instance.Log.LogInfo;
+        stdErr ??= Plugin.Instance.Log.LogError;
         List<CardInstance> cards = new();
-        foreach (var value in values)
+        for (var index = 0; index < values.Length; index++)
         {
+            var value = values[index];
             string[] strings = value.Split(',', StringSplitOptions.TrimEntries);
             if (strings.Length < 5)
             {
-                Plugin.Instance.Log.LogError("错误的卡牌信息：" + value);
+                stdErr($"错误的卡牌信息{index + 1}：" + value);
                 continue;
             }
 
@@ -188,7 +210,7 @@ public static class SaveModifier
                 rangeOffsetStart < -4 || rangeOffsetStart > 0 ||
                 rangeOffsetEnd > 4 || rangeOffsetEnd < 0)
             {
-                Plugin.Instance.Log.LogError("错误的卡牌信息：" + value);
+                stdErr($"错误的卡牌信息{index + 1}：" + value);
                 continue;
             }
 
@@ -204,7 +226,7 @@ public static class SaveModifier
                     }
                     else
                     {
-                        Plugin.Instance.Log.LogError("错误的卡牌信息：" + value);
+                        stdErr($"错误的卡牌信息{index + 1}：" + value);
                         traitsValid = false;
                         break;
                     }
@@ -221,6 +243,9 @@ public static class SaveModifier
             cards.Add(CardUtil.Make(cardBaseId, null, basePower, baseFortitude, rangeOffsetStart,
                 rangeOffsetEnd, traits.ToArray()));
         }
+
+        if (cards.Count < 1) return;
+        stdOut($"成功添加{cards.Count}张卡牌");
 
         SaveUtil.AppendCards(cards);
     }

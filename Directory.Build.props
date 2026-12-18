@@ -73,8 +73,16 @@
             <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.InputLegacyModule.dll</HintPath>
             <Private>false</Private>
         </Reference>
+        <Reference Include="Unity.InputSystem">
+            <HintPath>$(GameDir)\BepInEx\interop\Unity.InputSystem.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
         <Reference Include="UnityEngine.AssetBundleModule">
             <HintPath>$(GameDir)\BepInEx\interop\UnityEngine.AssetBundleModule.dll</HintPath>
+            <Private>false</Private>
+        </Reference>
+        <Reference Include="Il2CppInterop.Common">
+            <HintPath>$(GameDir)\BepInEx\core\Il2CppInterop.Common.dll</HintPath>
             <Private>false</Private>
         </Reference>
         <Reference Include="Unity.Addressables">

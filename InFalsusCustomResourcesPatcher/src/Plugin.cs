@@ -1,6 +1,7 @@
 using BepInEx;
 using BepInEx.Unity.IL2CPP;
 using HarmonyLib;
+using InFalsusCustomResourcesPatcher.Command;
 using InFalsusCustomResourcesPatcher.Compatibility;
 using InFalsusCustomResourcesPatcher.Data.Characters;
 using InFalsusCustomResourcesPatcher.Data.Encounters;
@@ -16,6 +17,7 @@ namespace InFalsusCustomResourcesPatcher;
 
 [BepInPlugin(PluginGuid, "InFalsus Custom Resources Patcher", "0.1.0")]
 [BepInDependency("RedDragon.CustomSong", BepInDependency.DependencyFlags.SoftDependency)]
+[BepInDependency("com.greenball233.console")]
 public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.greenball233.customresourcespatcher";
@@ -30,6 +32,7 @@ public class Plugin : BasePlugin
         Instance = this;
         BepInPlugin bepInPlugin = MetadataHelper.GetMetadata(this);
         Log.LogInfo("已加载: v" + bepInPlugin.Version);
+        CommandRegister.Init();
         Harmony harmony = new Harmony(bepInPlugin.GUID);
         CustomSongDetourBridge.Init(harmony);
         SceneTransitionWatcher.Install(harmony);

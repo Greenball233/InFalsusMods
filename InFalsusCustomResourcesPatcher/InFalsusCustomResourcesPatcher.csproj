@@ -9,6 +9,11 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\InFalsusConsole\InFalsusConsole.csproj" Private="false"/>
+    </ItemGroup>
+
+
+    <ItemGroup>
         <PackageReference Include="Newtonsoft.Json" Version="14.0.1-beta2"/>
     </ItemGroup>
 

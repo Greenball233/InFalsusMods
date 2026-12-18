@@ -67,6 +67,43 @@ public static class TraitIdRegistry
     }
 
     /// <summary>
+    /// 获取全部原版（游戏内置）Trait 的数字 Id，按升序排列且不含 0。
+    /// 需要在 AssetLoad 完成、原版上界已捕获后调用；未初始化时返回空数组。
+    /// </summary>
+    public static IReadOnlyList<short> GetVanillaTraitIds()
+    {
+        int baseTraitCount = BaseTraitCount;
+        if (baseTraitCount <= 1)
+            return Array.Empty<short>();
+
+        var result = new List<short>(baseTraitCount - 1);
+        for (int id = 1; id < baseTraitCount && id <= short.MaxValue; id++)
+        {
+            if (TryGetAny((short)id, out _))
+                result.Add((short)id);
+        }
+
+        return result;
+    }
+
+    /// <summary>获取本次运行实际载入的自定义 Trait 字符串 Id（按字典序排列）。</summary>
+    public static IReadOnlyList<string> GetCustomTraitStringIds()
+        => CustomTraitStringIds;
+
+    /// <summary>
+    /// 获取全部持久化过映射的自定义 Trait 字符串 Id（按字典序排列），
+    /// 包含当前未加载或已删除但仍在 custom_traits.sav 中保留映射的 Id。
+    /// </summary>
+    public static IReadOnlyList<string> GetKnownCustomTraitStringIds()
+    {
+        lock (Sync)
+        {
+            EnsureLoaded();
+            return TraitIds.Keys.OrderBy(id => id, StringComparer.Ordinal).ToArray();
+        }
+    }
+
+    /// <summary>
     /// 原版 TraitId 的上界（不含）。未初始化时返回 -1 并报错。
     ///
     /// 必须在 AssetLoad 完成、且 traits 数组被扩容之前显式调用
@@ -445,6 +482,17 @@ public static class TraitIdRegistry
             .CreateString();
     }
 
+    public static string GetDescription(short traitId)
+    {
+        if (RejectNonVanillaTraitId(traitId, nameof(GetDescription)))
+            return string.Empty;
+
+        return ResourcesUtil.DynamicStringMapping
+            .Get(DynamicStringTypeFlags.TraitDescription, Str.Strings.GetCurrentLocalization(),
+                new TraitId(traitId))
+            .CreateString();
+    }
+
     public static bool TryGetEffect(
         short traitId,
         int slot,
@@ -596,6 +644,15 @@ public static class TraitIdRegistry
         short traitId = GetCustomTraitId(customTraitId);
         return ResourcesUtil.DynamicStringMapping
             .Get(DynamicStringTypeFlags.TraitName, Str.Strings.GetCurrentLocalization(),
+                new TraitId(traitId))
+            .CreateString();
+    }
+
+    public static string GetCustomTraitDescription(string customTraitId)
+    {
+        short traitId = GetCustomTraitId(customTraitId);
+        return ResourcesUtil.DynamicStringMapping
+            .Get(DynamicStringTypeFlags.TraitDescription, Str.Strings.GetCurrentLocalization(),
                 new TraitId(traitId))
             .CreateString();
     }
