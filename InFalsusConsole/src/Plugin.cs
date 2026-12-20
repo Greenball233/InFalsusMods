@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 namespace InFalsusConsole;
 
 [BepInPlugin(PluginGuid, PluginName, PluginVersion)]
+[BepInDependency("com.greenball233.infalsus.lagrangescore", BepInDependency.DependencyFlags.SoftDependency)]
 public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.greenball233.console";
