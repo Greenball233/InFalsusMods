@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <Sdk Name="ThunderPipe.Sdk" Version="0.1.3"/>
+
+    <PropertyGroup>
+        <AssemblyName>InFalsusInterference</AssemblyName>
+        <RootNamespace>InFalsusInterference</RootNamespace>
+        <Version>0.1.0</Version>
+        <Description>在非故事模式中启用 Arcade 的 Interference 版迷失槽机制（简化版）。</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\InFalsusConsole\InFalsusConsole.csproj" Private="false"/>
+        <Reference Include="Lowiro.LayerCanvas.Runtime">
+            <HintPath>$(GameDir)\BepInEx\interop\Lowiro.LayerCanvas.Runtime.dll</HintPath>
+        </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ThunderstoreFile Include="$(TargetPath)" Destination="BepInEx/plugins/$(MSBuildProjectName)/"/>
+    </ItemGroup>
+</Project>
