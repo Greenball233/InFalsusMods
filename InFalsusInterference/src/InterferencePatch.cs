@@ -2,11 +2,13 @@ extern alias GameAssembly;
 
 using System.Reflection;
 using BepInEx;
+using UnityEngine;
 using HarmonyLib;
 using InFalsusInterference.Config;
 using _b;
 using _l;
 using ifapp.Game.Data;
+using ifapp.Game.UI.Common;
 using Lowiro.LayerCanvas;
 using GameScene = GameAssembly::ifapp.Game.Scenes.GameScene;
 using SongSelectScene = GameAssembly::ifapp.Game.Scenes.SongSelectScene;
@@ -147,6 +149,9 @@ internal static class InterferencePatch
             MethodInfo beforeStart = typeof(InterferencePatch).GetMethod(
                 nameof(BeforeResultsStart),
                 BindingFlags.Static | BindingFlags.NonPublic);
+            MethodInfo afterLayout = typeof(InterferencePatch).GetMethod(
+                nameof(AfterArcadeRewardLayout),
+                BindingFlags.Static | BindingFlags.NonPublic);
             if (after == null || beforeStart == null)
                 return;
 
@@ -155,6 +160,17 @@ internal static class InterferencePatch
                 MethodInfo target = AccessTools.Method(typeof(ResultsScene), name);
                 if (target != null)
                     _harmony.Patch(target, postfix: new HarmonyMethod(after));
+            }
+
+            // 每次 _qB 刷新 Interference 面板后都清理一次附加标签，
+            // 避免后续刷新再次显示“未连接回想 / 无变化”。
+            if (afterLayout != null)
+            {
+                MethodInfo layoutTarget = AccessTools.Method(
+                    typeof(ArcadeModeRewardContainer),
+                    nameof(ArcadeModeRewardContainer._qB));
+                if (layoutTarget != null)
+                    _harmony.Patch(layoutTarget, postfix: new HarmonyMethod(afterLayout));
             }
 
             // 不要补丁 _GK：它带 ref 值类型参数，经 Harmony 转 managed 后参数无法正确封送。
@@ -432,8 +448,12 @@ internal static class InterferencePatch
             ArcadeModeSongStateV2.InterferenceLevel level =
                 (ArcadeModeSongStateV2.InterferenceLevel)Math.Clamp(_runLevel, 1, 5);
 
+            // 复刻原生 _kK 的 Interference 结算布局：
+            // 关闭 Freeplay/无 Encounter 分支开启的奖励区，只保留 Arcade/Interference 面板。
+            ApplyInterferenceResultLayout(__instance, container);
             container._OB();
             container._qB(level, 0f, level, 0f);
+            HideAdditionalInterferenceLabel(container);
 
             if (!_resultsRewardLogged)
             {
@@ -446,6 +466,72 @@ internal static class InterferencePatch
         {
             Plugin.Instance?.Log.LogError(e);
         }
+    }
+
+    private static void AfterArcadeRewardLayout(ArcadeModeRewardContainer __instance)
+    {
+        try
+        {
+            if (!_runActive || !_runWasFreeplay)
+                return;
+
+            _oH context = ResultsScene._lO;
+            if (context._Sib.underlyingValue != 0 || context._uib != _BI._jnb)
+                return;
+
+            HideAdditionalInterferenceLabel(__instance);
+        }
+        catch (Exception e)
+        {
+            Plugin.Instance?.Log.LogError(e);
+        }
+    }
+
+    private static void ApplyInterferenceResultLayout(ResultsScene scene, ArcadeModeRewardContainer container)
+    {
+        if (scene == null || container == null)
+            return;
+
+        // 对应原生 _kK 的结算展示状态：
+        SetComponentActive(scene.encounterBacking, false);
+        SetComponentActive(scene.nonEncounterBacking, true);
+        SetComponentActive(scene.arcadeModeRewardContainer, true);
+
+        // Freeplay 无 Encounter 分支通过 _KK -> IotaDropsContainer._Uj() 开启了
+        // EncounterFailedContainer（“未连接回想”），并隐藏左右按钮。
+        // 强制显示 Interference 结算时，需要把整个 IotaDropsContainer 及其
+        // 无 Encounter / Assist 提示全部关闭，避免与 Arcade 奖励面板叠加。
+        var drops = scene.iotaDropsContainer;
+        if (drops != null)
+        {
+            SetComponentActive(drops.encounterFailedContainer, false);
+            SetComponentActive(drops.assistModeContainer, false);
+            SetComponentActive(drops, false);
+        }
+
+        // 原生 _kK 最后会重新显示底部结算横幅。
+        var bottomBanner = scene.resultsBottomBannerContainer;
+        if (bottomBanner != null)
+            SetComponentActive(bottomBanner.self, true);
+    }
+
+    private static void HideAdditionalInterferenceLabel(ArcadeModeRewardContainer container)
+    {
+        if (container == null)
+            return;
+
+        SetComponentActive(container.additionalLabelContainer, false);
+        SetComponentActive(container.additionalLabelContainerText, false);
+    }
+
+    private static void SetComponentActive(Component component, bool active)
+    {
+        if (component == null)
+            return;
+
+        var gameObject = component.gameObject;
+        if (gameObject != null && gameObject.activeSelf != active)
+            gameObject.SetActive(active);
     }
 
     private static bool IsFreeplayEncounter(_oH context)

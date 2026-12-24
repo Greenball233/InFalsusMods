@@ -62,7 +62,7 @@ public static class CommandRegister
 
                 Configuration.Level.Value = level;
                 Configuration.Save();
-                context.WriteLine($"InterferenceLevel={GetLocalizedLevelText(level)}");
+                context.WriteLine($"新的等级：{GetLocalizedLevelText(level)} ({level})");
                 return;
 
             default:
@@ -73,8 +73,8 @@ public static class CommandRegister
 
     private static void PrintStatus(CommandContext context)
     {
-        context.WriteLine($"Enabled={(Configuration.Enabled.Value ? "true" : "false")}");
-        context.WriteLine($"InterferenceLevel={GetLocalizedLevelText(Configuration.Level.Value)}");
+        context.WriteLine($"已启用：{(Configuration.Enabled.Value ? "是" : "否")}");
+        context.WriteLine($"当前等级：{GetLocalizedLevelText(Configuration.Level.Value)} ({Configuration.Level.Value})");
     }
 
     private static string GetLocalizedLevelText(int level)
