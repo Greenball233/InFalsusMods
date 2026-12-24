@@ -4,7 +4,7 @@
     <PropertyGroup>
         <AssemblyName>InFalsusConsole</AssemblyName>
         <RootNamespace>InFalsusConsole</RootNamespace>
-        <Version>0.1.0</Version>
+        <Version>0.2.0</Version>
         <Description>为 BepInEx 6 IL2CPP 插件提供独立的 Win32 原生控制台窗口与命令分发。</Description>
         <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     </PropertyGroup>

@@ -14,7 +14,7 @@ public class Plugin : BasePlugin
 {
     public const string PluginGuid = "com.greenball233.console";
     public const string PluginName = "InFalsus Console";
-    public const string PluginVersion = "0.1.0";
+    public const string PluginVersion = "0.2.0";
 
     public static Plugin Instance { get; private set; }
 

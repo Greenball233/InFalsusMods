@@ -5,7 +5,7 @@ using InFalsusInterference.Config;
 
 namespace InFalsusInterference;
 
-[BepInPlugin(PluginGuid, "InFalsus Interference", "0.1.0")]
+[BepInPlugin(PluginGuid, "InFalsus Interference", "0.2.0")]
 [BepInDependency("com.greenball233.console")]
 public class Plugin : BasePlugin
 {

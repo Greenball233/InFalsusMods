@@ -4,7 +4,7 @@
     <PropertyGroup>
         <AssemblyName>InFalsusInterference</AssemblyName>
         <RootNamespace>InFalsusInterference</RootNamespace>
-        <Version>0.1.0</Version>
+        <Version>0.2.0</Version>
         <Description>在非故事模式中启用 Arcade 的 Interference 版迷失槽机制（简化版）。</Description>
     </PropertyGroup>
 
