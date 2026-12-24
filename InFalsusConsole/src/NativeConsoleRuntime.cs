@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.IO.Pipes;
 using System.Resources;
+using System.Runtime.CompilerServices;
 using System.Text;
 using BepInEx.Logging;
 using InFalsusConsole.Native;
@@ -182,8 +183,12 @@ internal static class NativeConsoleRuntime
             // 主线程只做入队，真正的管道写入交给后台输出线程，避免控制台慢时阻塞 Unity 主线程。
             ctx.OutputQueue?.Add(line);
         }
-        catch (ObjectDisposedException) { }
-        catch (InvalidOperationException) { }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
     }
 
     private static string LoadHostScriptFromResource()
@@ -270,7 +275,8 @@ internal static class NativeConsoleRuntime
             {
                 OutputPipe = outputPipe,
                 InputPipe = inputPipe,
-                Reader = new StreamReader(inputPipe, utf8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096, leaveOpen: true),
+                Reader = new StreamReader(inputPipe, utf8, detectEncodingFromByteOrderMarks: false, bufferSize: 4096,
+                    leaveOpen: true),
                 Writer = new StreamWriter(outputPipe, utf8, bufferSize: 4096, leaveOpen: true) { AutoFlush = true },
                 OutputQueue = new BlockingCollection<string>(),
                 ProcessHandle = processHandle,
@@ -289,9 +295,31 @@ internal static class NativeConsoleRuntime
                 Win32ProcessApi.TerminateProcess(processHandle, 0);
                 Win32ProcessApi.CloseHandleSafe(processHandle);
             }
-            try { scriptPipe?.Dispose(); } catch { }
-            try { outputPipe?.Dispose(); } catch { }
-            try { inputPipe?.Dispose(); } catch { }
+
+            try
+            {
+                scriptPipe?.Dispose();
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                outputPipe?.Dispose();
+            }
+            catch
+            {
+            }
+
+            try
+            {
+                inputPipe?.Dispose();
+            }
+            catch
+            {
+            }
+
             throw;
         }
     }
@@ -348,7 +376,9 @@ internal static class NativeConsoleRuntime
                 }
             }
         }
-        catch (ObjectDisposedException) { }
+        catch (ObjectDisposedException)
+        {
+        }
         catch (Exception ex)
         {
             LogError("控制台输出线程异常: " + ex);
@@ -377,9 +407,15 @@ internal static class NativeConsoleRuntime
                 await DispatchLineAsync(line.Trim()).ConfigureAwait(false);
             }
         }
-        catch (IOException) { }
-        catch (ObjectDisposedException) { }
-        catch (InvalidOperationException) { }
+        catch (IOException)
+        {
+        }
+        catch (ObjectDisposedException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
+        }
         catch (Exception ex)
         {
             LogError("控制台输入线程异常: " + ex);
@@ -408,7 +444,13 @@ internal static class NativeConsoleRuntime
         if (ReferenceEquals(_context, ctx))
             _context = null;
 
-        try { ctx.OutputQueue?.CompleteAdding(); } catch { }
+        try
+        {
+            ctx.OutputQueue?.CompleteAdding();
+        }
+        catch
+        {
+        }
 
         if (ctx.ProcessHandle != IntPtr.Zero)
         {
@@ -420,14 +462,43 @@ internal static class NativeConsoleRuntime
             {
                 // ignored
             }
+
             Win32ProcessApi.CloseHandleSafe(ctx.ProcessHandle);
             ctx.ProcessHandle = IntPtr.Zero;
         }
 
-        try { ctx.Writer?.Dispose(); } catch { }
-        try { ctx.Reader?.Dispose(); } catch { }
-        try { ctx.OutputPipe?.Dispose(); } catch { }
-        try { ctx.InputPipe?.Dispose(); } catch { }
+        try
+        {
+            ctx.Writer?.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            ctx.Reader?.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            ctx.OutputPipe?.Dispose();
+        }
+        catch
+        {
+        }
+
+        try
+        {
+            ctx.InputPipe?.Dispose();
+        }
+        catch
+        {
+        }
+
         ctx.Writer = null;
         ctx.Reader = null;
         ctx.OutputPipe = null;
@@ -455,6 +526,7 @@ internal static class NativeConsoleRuntime
         SendText("p", NativeConsole.Prompt);
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void WriteLineSafe(string line)
     {
         WriteLine(line);
@@ -506,22 +578,49 @@ internal static class NativeConsoleRuntime
         }
     }
 
-    internal static void PrintHelp()
+    internal static void PrintHelp(bool groupBySet = true)
     {
         WriteLineSafe("可用命令:");
         foreach (CommandSet set in NativeConsole.LoadedCommandSets)
         {
             string setDescription = string.IsNullOrWhiteSpace(set.Description) ? set.Banner : set.Description;
-            WriteLineSafe($"[{set.Name}]{(string.IsNullOrWhiteSpace(setDescription) ? string.Empty : " " + setDescription)}");
+            if (groupBySet) WriteLineSafe(
+                $"[{set.Name}]{(string.IsNullOrWhiteSpace(setDescription) ? string.Empty : " " + setDescription)}");
 
             foreach (ConsoleCommand command in set.Commands)
             {
                 string usage = string.IsNullOrWhiteSpace(command.Usage) ? command.Name : command.Usage;
                 string description = command.Description ?? string.Empty;
+                List<string> descriptionLines = description.Split('\n').ToList();
+                description = descriptionLines[0];
+                if (descriptionLines.Count > 1)
+                {
+                    
+                }
+
                 if (command.Aliases.Count > 0)
-                    description += $"（别名: {string.Join(", ", command.Aliases)}）";
-                WriteLineSafe($"  {usage.PadRight(28)}{description}");
+                {
+                    string aliasDescription = $"（别名: {string.Join(", ", command.Aliases)}）";
+                    if (descriptionLines.Count > 1)
+                    {
+                        descriptionLines.Add(aliasDescription);
+                    } else 
+                    {
+                        description += aliasDescription;
+                    }
+                }
+                WriteLineSafe($"  {usage.PadRight(26)}  {description}");
+                if (descriptionLines.Count > 1)
+                {
+                    int max = Math.Max(usage.Length, 26);
+                    for (var i = 1; i < descriptionLines.Count; i++)
+                    {
+                        WriteLineSafe($"  {new string(' ', max)}  {descriptionLines[i]}");
+                    }
+                }
             }
+
+            if (groupBySet) WriteLine();
         }
     }
 

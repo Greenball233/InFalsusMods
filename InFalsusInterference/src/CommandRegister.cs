@@ -17,7 +17,7 @@ public static class CommandRegister
             "interference",
             HandleCommand,
             "查看或修改 Interference 配置",
-            "interference [status|true|false|level <1-5>]"));
+            "interference [status|true|false|level <1-5>]", aliases: "interf"));
 
         try
         {
@@ -44,13 +44,13 @@ public static class CommandRegister
             case "true":
                 Configuration.Enabled.Value = true;
                 Configuration.Save();
-                context.WriteLine("Enabled=true");
+                context.WriteLine("已启用：是");
                 return;
 
             case "false":
                 Configuration.Enabled.Value = false;
                 Configuration.Save();
-                context.WriteLine("Enabled=false");
+                context.WriteLine("已启用：否");
                 return;
 
             case "level":

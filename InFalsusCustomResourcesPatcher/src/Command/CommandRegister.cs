@@ -11,19 +11,22 @@ public static class CommandRegister
 {
     public static void Init()
     {
-        CommandSet set = new CommandSet("customres", "In Falsus Custom Resources Patcher");
+        CommandSet set = new CommandSet("customres", "In Falsus Custom Resources Patcher")
+        {
+            Description = "读取原版或自定义的某些数据"
+        };
         set.Add(new ConsoleCommand("cardsearch", c =>
         {
             if (c.Arguments.Length > 1)
             {
-                c.WriteLine("错误：不匹配的参数数量");
+                c.WriteErrorLine("不匹配的参数数量");
             }
 
             string pattern = c.Arguments.Length > 0 ? c.Arguments[0] : "";
 
             if (!ResourcesUtil.Initialized)
             {
-                c.WriteLine("错误：游戏未初始化");
+                c.WriteErrorLine("游戏未初始化");
                 return;
             }
 
@@ -45,20 +48,20 @@ public static class CommandRegister
             }
             else
             {
-                c.WriteLine("找不到任何卡牌");
+                c.WriteLine("未找到任何卡牌");
             }
-        }, "查找当前语言下名称包含给定字符串的卡牌。传入空字符串代表列出所有卡牌。", "cardsearch name"));
+        }, "查找当前语言下名称包含给定字符串的卡牌。传入空字符串代表列出所有卡牌。", "cardsearch name", aliases: "cards"));
         set.Add(new ConsoleCommand("traitsearch", c =>
         {
             if (c.Arguments.Length > 1)
             {
-                c.WriteLine("错误：不匹配的参数数量");
+                c.WriteErrorLine("不匹配的参数数量");
             }
 
             string pattern = c.Arguments[0];
 
             TraitSearch(pattern, c);
-        }, "查找当前语言下名称包含给定字符串的特性。", "traitsearch name"));
+        }, "查找当前语言下名称包含给定字符串的特性。", "traitsearch name", aliases: "traits"));
         try
         {
             NativeConsole.LoadCommandSet(set);
@@ -73,7 +76,7 @@ public static class CommandRegister
         {
             if (c.Arguments.Length < 1)
             {
-                c.WriteLine("错误：空的参数");
+                c.WriteErrorLine("空的参数");
             }
 
             List<string> invalidValues = new List<string>();
@@ -112,7 +115,7 @@ public static class CommandRegister
             {
                 foreach (string invalidValue in invalidValues)
                 {
-                    c.WriteLine("错误：不合法的特性Id " + invalidValue);
+                    c.WriteErrorLine("不合法的特性Id " + invalidValue);
                 }
 
                 return;
@@ -155,7 +158,7 @@ public static class CommandRegister
 
                 c.WriteLine(sb.ToString());
             }
-        }, "打印特定Trait的信息。传入数字表示原版Trait，否则为自定义Trait", "traitinfo trait1 [trait2] ..."));
+        }, "打印特定Trait的信息。传入数字表示原版Trait，否则为自定义Trait。", "traitinfo trait1 [trait2] ...", aliases: "traiti"));
     }
 
     private static void TraitSearch(string pattern, IWritable writable)
@@ -164,7 +167,7 @@ public static class CommandRegister
 
         if (!ResourcesUtil.Initialized)
         {
-            writable.WriteLine("错误：游戏未初始化");
+            writable.WriteErrorLine("游戏未初始化");
             return;
         }
 
@@ -211,7 +214,7 @@ public static class CommandRegister
         }
         else
         {
-            writable.WriteLine("找不到任何特性");
+            writable.WriteLine("未找到任何特性");
         }
     }
 

@@ -17,9 +17,22 @@ public static class BasicCommandSet
 
         set.Add(
             "help",
-            _ => NativeConsole.PrintHelp(),
-            "列出可用命令",
-            "help, ?",
+            c =>
+            {
+                bool groupBySet = true;
+                if (c.Arguments.Length > 0)
+                {
+                    if (!bool.TryParse(
+                            c.Arguments[0], out groupBySet))
+                    {
+                        c.WriteErrorLine("非法的布尔值" + c.Arguments[0]);
+                        return;
+                    }
+                }
+                NativeConsole.PrintHelp(groupBySet);
+            },
+            "列出可用命令。参数表示是否按命令组分组显示命令。",
+            "help, ? groupBySet",
             true,
             "?");
 
@@ -46,7 +59,7 @@ public static class BasicCommandSet
                     if (NativeConsole.TryLoadCommandSet(name, out string error))
                         ctx.WriteLine($"已加载指令集: {name}");
                     else
-                        ctx.WriteLine($"[错误] {error}");
+                        ctx.WriteErrorLine(error);
                 }
             },
             "加载指令集",
@@ -67,7 +80,7 @@ public static class BasicCommandSet
                     if (NativeConsole.TryUnloadCommandSet(name, out string error))
                         ctx.WriteLine($"已卸载指令集: {name}");
                     else
-                        ctx.WriteLine($"[错误] {error}");
+                        ctx.WriteErrorLine(error);
                 }
             },
             "卸载指令集（base 不可卸载）",

@@ -324,9 +324,9 @@ public static class NativeConsole
         NativeConsoleRuntime.WriteLine(text);
     }
 
-    public static void PrintHelp()
+    public static void PrintHelp(bool groupBySet = true)
     {
-        NativeConsoleRuntime.PrintHelp();
+        NativeConsoleRuntime.PrintHelp(groupBySet);
     }
 
     public static void PrintCommandSets()

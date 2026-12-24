@@ -29,4 +29,15 @@ public sealed class CommandContext : IWritable
     {
         NativeConsole.WriteLine(text);
     }
+    
+    public void WriteError(string text)
+    {
+        if (text != null)
+            NativeConsole.Write("[错误] " + text);
+    }
+
+    public void WriteErrorLine(string text = null)
+    {
+        NativeConsole.WriteLine("[错误] " + text);
+    }
 }

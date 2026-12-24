@@ -6,7 +6,7 @@ namespace InFalsusConsole;
 
 public class ManualLogSourceWriter : IWritable
 {
-    private readonly StringBuilder _sb = new StringBuilder();
+    private readonly StringBuilder _sb = new(), _sbError = new();
     private readonly ManualLogSource _logger;
 
     public ManualLogSourceWriter(ManualLogSource logger)
@@ -15,6 +15,36 @@ public class ManualLogSourceWriter : IWritable
     }
 
     public void Write(string text)
+    {
+        Parse(text, _sb, _logger.LogInfo);
+    }
+
+    public void WriteLine(string text = null)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            Write(text);
+        }
+
+        Write("\n");
+    }
+    
+    public void WriteError(string text)
+    {
+        Parse(text, _sbError, _logger.LogError);
+    }
+
+    public void WriteErrorLine(string text = null)
+    {
+        if (!string.IsNullOrEmpty(text))
+        {
+            WriteError(text);
+        }
+
+        WriteError("\n");
+    }
+
+    private static void Parse(string text, StringBuilder remainedString, Action<string> output)
     {
         if (string.IsNullOrEmpty(text))
             return;
@@ -29,7 +59,7 @@ public class ManualLogSourceWriter : IWritable
             {
                 var tail = span.Slice(start);
                 if (!tail.IsEmpty)
-                    _sb.Append(tail);
+                    remainedString.Append(tail);
                 return;
             }
 
@@ -38,31 +68,21 @@ public class ManualLogSourceWriter : IWritable
             if (!line.IsEmpty && line[^1] == '\r')
                 line = line.Slice(0, line.Length - 1);
 
-            if (_sb.Length > 0)
+            if (remainedString.Length > 0)
             {
-                _sb.Append(line);
-                _logger.LogInfo(_sb.ToString());
-                _sb.Clear();
+                remainedString.Append(line);
+                output(remainedString.ToString());
+                remainedString.Clear();
             }
             else
             {
-                _logger.LogInfo(line.ToString());
+                output(line.ToString());
             }
 
             start += idx + 1;
             if (start > span.Length)
                 return;
         }
-    }
-
-    public void WriteLine(string text = null)
-    {
-        if (!string.IsNullOrEmpty(text))
-        {
-            Write(text);
-        }
-
-        Write("\n");
     }
 
     public static implicit operator ManualLogSourceWriter(ManualLogSource log)
