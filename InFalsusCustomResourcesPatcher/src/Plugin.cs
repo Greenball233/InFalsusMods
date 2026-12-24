@@ -47,7 +47,7 @@ public class Plugin : BasePlugin
             TraitIconUtil.CaptureVanillaTraitIconCount();
             CharacterReplacementUtil.Refresh();
         });
-        BaseListener.Listen<AssetLoadListener>(CardUtil.LogAllCardBases);
+        // BaseListener.Listen<AssetLoadListener>(CardUtil.LogAllCardBases);
         BaseListener.Listen<AfterSaveAndAssetListener>(() =>
         {
             CharacterReplacementUtil.Refresh();

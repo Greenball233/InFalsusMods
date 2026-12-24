@@ -77,24 +77,24 @@ public static class CardUtil
         return card;
     }
 
-    private static ManualLogSource _cardNameOutputSource = null;
-    
-    public static void LogAllCardBases()
-    {
-        if (!ResourcesUtil.Initialized) return;
-        if (_cardNameOutputSource == null)
-        {
-            _cardNameOutputSource = Logger.CreateLogSource("Card Name Dump");
-            var listener = new FilteredDiskLogListener("AllCardNames.txt", _cardNameOutputSource);
-            Logger.Listeners.Add(listener);
-        }
-        DynamicStringMapping mapping = ResourcesUtil.DynamicStringMapping;
-        var cardBases = ResourcesUtil.GameData.baseCards;
-        _cardNameOutputSource.LogInfo("全部卡牌信息：");
-        foreach (CardInstance card in cardBases)
-        {
-            if (card.CardBaseId < 0) continue;
-            _cardNameOutputSource.LogInfo($"{card.CardBaseId} {mapping.Get(DynamicStringTypeFlags.CardName, Strings.Localization.ChineseSC, card.CardBaseId).CreateString()}");
-        }
-    }
+    // private static ManualLogSource _cardNameOutputSource = null;
+    //
+    // public static void LogAllCardBases()
+    // {
+    //     if (!ResourcesUtil.Initialized) return;
+    //     if (_cardNameOutputSource == null)
+    //     {
+    //         _cardNameOutputSource = Logger.CreateLogSource("Card Name Dump");
+    //         var listener = new FilteredDiskLogListener("AllCardNames.txt", _cardNameOutputSource);
+    //         Logger.Listeners.Add(listener);
+    //     }
+    //     DynamicStringMapping mapping = ResourcesUtil.DynamicStringMapping;
+    //     var cardBases = ResourcesUtil.GameData.baseCards;
+    //     _cardNameOutputSource.LogInfo("全部卡牌信息：");
+    //     foreach (CardInstance card in cardBases)
+    //     {
+    //         if (card.CardBaseId < 0) continue;
+    //         _cardNameOutputSource.LogInfo($"{card.CardBaseId} {mapping.Get(DynamicStringTypeFlags.CardName, Strings.Localization.ChineseSC, card.CardBaseId).CreateString()}");
+    //     }
+    // }
 }
