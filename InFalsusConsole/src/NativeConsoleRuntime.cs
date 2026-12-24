@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.IO.Pipes;
+using System.Resources;
 using System.Text;
 using BepInEx.Logging;
 using InFalsusConsole.Native;
@@ -13,8 +14,12 @@ namespace InFalsusConsole;
 /// </summary>
 internal static class NativeConsoleRuntime
 {
-    private const string HostScriptFileName = "InFalsusConsoleHost.ps1";
+    private const string HostScriptResourceName = "InFalsusConsole.InFalsusConsoleHost.ps1";
     private const int ConnectTimeoutMs = 15000;
+
+    private static readonly Lazy<string> HostScript = new(
+        LoadHostScriptFromResource,
+        LazyThreadSafetyMode.ExecutionAndPublication);
 
     private static readonly object Sync = new();
     private static readonly SemaphoreSlim OpenGate = new(1, 1);
@@ -181,12 +186,19 @@ internal static class NativeConsoleRuntime
         catch (InvalidOperationException) { }
     }
 
-    private static string GetHostScriptPath()
+    private static string LoadHostScriptFromResource()
     {
-        string assemblyDir = Path.GetDirectoryName(typeof(NativeConsoleRuntime).Assembly.Location);
-        if (string.IsNullOrEmpty(assemblyDir))
-            assemblyDir = AppContext.BaseDirectory;
-        return Path.Combine(assemblyDir, HostScriptFileName);
+        using Stream stream = typeof(NativeConsoleRuntime).Assembly.GetManifestResourceStream(HostScriptResourceName);
+        if (stream == null)
+            throw new MissingManifestResourceException($"找不到内嵌的控制台辅助脚本资源: {HostScriptResourceName}");
+
+        using var reader = new StreamReader(stream, Encoding.UTF8, detectEncodingFromByteOrderMarks: true);
+        return reader.ReadToEnd();
+    }
+
+    private static string EscapeSingleQuoted(string value)
+    {
+        return value.Replace("'", "''");
     }
 
     private static string GetPowerShellPath()
@@ -198,15 +210,12 @@ internal static class NativeConsoleRuntime
 
     private static async Task<ConsoleContext> OpenHelperConsoleAsync()
     {
-        string scriptPath = GetHostScriptPath();
-        if (!File.Exists(scriptPath))
-            throw new FileNotFoundException($"找不到控制台辅助脚本: {scriptPath}", scriptPath);
-
         string baseName = $"InFalsusConsole_{Environment.ProcessId}_{Guid.NewGuid():N}";
         string outputPipeName = baseName + "_out";
         string inputPipeName = baseName + "_in";
+        string scriptPipeName = baseName + "_script";
 
-        // 使用两条单向命名管道，避免同一管道句柄上并发读写造成的阻塞。
+        // 使用多条单向命名管道，避免同一管道句柄上并发读写造成的阻塞。
         var outputPipe = new NamedPipeServerStream(
             outputPipeName,
             PipeDirection.Out,
@@ -219,20 +228,39 @@ internal static class NativeConsoleRuntime
             1,
             PipeTransmissionMode.Byte,
             PipeOptions.None);
+        var scriptPipe = new NamedPipeServerStream(
+            scriptPipeName,
+            PipeDirection.Out,
+            1,
+            PipeTransmissionMode.Byte,
+            PipeOptions.None);
 
         IntPtr processHandle = IntPtr.Zero;
         try
         {
-            string scriptArg = $"\"{scriptPath.Replace("\"", "\\\"")}\"";
-            string args =
-                $"-NoLogo -NoProfile -ExecutionPolicy Bypass -File {scriptArg} " +
-                $"-OutputPipeName \"{outputPipeName}\" -InputPipeName \"{inputPipeName}\" " +
+            // 脚本直接内嵌在 DLL 中，只通过固定长度的引导命令启动 PowerShell，
+            // 实际脚本经由命名管道传入，避免 -EncodedCommand 受命令行长度上限影响。
+            string bootstrap =
+                "$ErrorActionPreference='Stop';" +
+                $"$p=[System.IO.Pipes.NamedPipeClientStream]::new('.','{EscapeSingleQuoted(scriptPipeName)}',[System.IO.Pipes.PipeDirection]::In);" +
+                $"$p.Connect({ConnectTimeoutMs});" +
+                "$r=[System.IO.StreamReader]::new($p,[System.Text.Encoding]::UTF8);" +
+                "$s=$r.ReadToEnd();$r.Dispose();$p.Dispose();" +
+                $"& ([scriptblock]::Create($s)) " +
+                $"-OutputPipeName '{EscapeSingleQuoted(outputPipeName)}' " +
+                $"-InputPipeName '{EscapeSingleQuoted(inputPipeName)}' " +
                 $"-ParentPid {Environment.ProcessId}";
+            string encodedCommand = Convert.ToBase64String(Encoding.Unicode.GetBytes(bootstrap));
+            string args =
+                $"-NoLogo -NoProfile -ExecutionPolicy Bypass -EncodedCommand {encodedCommand}";
 
             processHandle = Win32ProcessApi.StartNewConsoleProcess(
                 GetPowerShellPath(),
                 args,
                 out uint processId);
+
+            await SendHostScriptAsync(scriptPipe).ConfigureAwait(false);
+            scriptPipe = null;
 
             await WaitForPipeConnectionAsync(outputPipe).ConfigureAwait(false);
             await WaitForPipeConnectionAsync(inputPipe).ConfigureAwait(false);
@@ -261,10 +289,21 @@ internal static class NativeConsoleRuntime
                 Win32ProcessApi.TerminateProcess(processHandle, 0);
                 Win32ProcessApi.CloseHandleSafe(processHandle);
             }
+            try { scriptPipe?.Dispose(); } catch { }
             try { outputPipe?.Dispose(); } catch { }
             try { inputPipe?.Dispose(); } catch { }
             throw;
         }
+    }
+
+    private static async Task SendHostScriptAsync(NamedPipeServerStream scriptPipe)
+    {
+        await WaitForPipeConnectionAsync(scriptPipe).ConfigureAwait(false);
+
+        byte[] payload = Encoding.UTF8.GetBytes(HostScript.Value);
+        await scriptPipe.WriteAsync(payload, 0, payload.Length).ConfigureAwait(false);
+        await scriptPipe.FlushAsync().ConfigureAwait(false);
+        scriptPipe.Dispose();
     }
 
     private static async Task WaitForPipeConnectionAsync(NamedPipeServerStream pipe)

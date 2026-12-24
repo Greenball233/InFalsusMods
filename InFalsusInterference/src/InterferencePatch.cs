@@ -34,6 +34,7 @@ internal static class InterferencePatch
     private static bool _assemblyHookAdded;
     private static bool _runActive;
     private static bool _runWasFreeplay;
+    private static bool _resultsRewardLogged;
     private static int _runLevel = 1;
 
     public static void Init(Harmony harmony)
@@ -80,7 +81,7 @@ internal static class InterferencePatch
     {
         try
         {
-            MethodInfo bm = AccessTools.Method(typeof(SongSelectScene), "_bM");
+            MethodInfo bm = AccessTools.Method(typeof(SongSelectScene), nameof(SongSelectScene._bM));
             if (bm != null)
             {
                 MethodInfo before = typeof(InterferencePatch).GetMethod(
@@ -95,9 +96,10 @@ internal static class InterferencePatch
 
             // 另一个入口会直接调用 _oB::_yM 写入当前 Freeplay 上下文。
             Type handlerType = typeof(SongSelectScene).GetNestedType(
-                "_oB", BindingFlags.Public | BindingFlags.NonPublic);
+                nameof(SongSelectScene._oB), BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo ym = handlerType?.GetMethod(
-                "_yM", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+                nameof(SongSelectScene._oB._yM),
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
             MethodInfo afterYm = typeof(InterferencePatch).GetMethod(
                 nameof(AfterSongSelectContext),
                 BindingFlags.Static | BindingFlags.NonPublic);
@@ -118,9 +120,10 @@ internal static class InterferencePatch
             // Freeplay 过场流程会在 _zLA 内调用 EncounterElements._gmA 隐藏额外元素，
             // 补丁它的 Postfix 即可安全地切回 Interference 过场元素。
             Type elementsType = typeof(SongTransitionLayer).GetNestedType(
-                "EncounterElements", BindingFlags.Public | BindingFlags.NonPublic);
+                nameof(SongTransitionLayer.EncounterElements),
+                BindingFlags.Public | BindingFlags.NonPublic);
             MethodInfo target = elementsType != null
-                ? AccessTools.Method(elementsType, "_gmA")
+                ? AccessTools.Method(elementsType, nameof(SongTransitionLayer.EncounterElements._gmA))
                 : null;
             MethodInfo after = typeof(InterferencePatch).GetMethod(
                 nameof(AfterTransitionElementsHidden),
@@ -141,22 +144,24 @@ internal static class InterferencePatch
             MethodInfo after = typeof(InterferencePatch).GetMethod(
                 nameof(AfterResultsReward),
                 BindingFlags.Static | BindingFlags.NonPublic);
-            MethodInfo afterContext = typeof(InterferencePatch).GetMethod(
-                nameof(AfterResultsContext),
+            MethodInfo beforeStart = typeof(InterferencePatch).GetMethod(
+                nameof(BeforeResultsStart),
                 BindingFlags.Static | BindingFlags.NonPublic);
-            if (after == null)
+            if (after == null || beforeStart == null)
                 return;
 
-            foreach (string name in new[] { "_kK", "_KK" })
+            foreach (string name in new[] { nameof(ResultsScene._kK), nameof(ResultsScene._KK) })
             {
                 MethodInfo target = AccessTools.Method(typeof(ResultsScene), name);
                 if (target != null)
                     _harmony.Patch(target, postfix: new HarmonyMethod(after));
             }
 
-            MethodInfo contextTarget = AccessTools.Method(typeof(ResultsScene), "_GK");
-            if (contextTarget != null && afterContext != null)
-                _harmony.Patch(contextTarget, postfix: new HarmonyMethod(afterContext));
+            // 不要补丁 _GK：它带 ref 值类型参数，经 Harmony 转 managed 后参数无法正确封送。
+            // 改在 ResultsScene.Start 之前还原结算上下文。
+            MethodInfo startTarget = AccessTools.Method(typeof(ResultsScene), nameof(ResultsScene.Start));
+            if (startTarget != null)
+                _harmony.Patch(startTarget, prefix: new HarmonyMethod(beforeStart));
         }
         catch (Exception e)
         {
@@ -214,6 +219,7 @@ internal static class InterferencePatch
         {
             _runActive = false;
             _runWasFreeplay = false;
+            _resultsRewardLogged = false;
             if (!Configuration.Enabled.Value)
                 return;
 
@@ -242,8 +248,9 @@ internal static class InterferencePatch
 
             // Freeplay 也按 Dive Record / Interference 模式构造上下文：
             // mode 4、清掉 Freeplay 专用 SpecialScene，并按曲目启用对应异象场景。
+            // 注意：_tib 是值类型属性，default 会得到 null 包装对象并触发 setter NRE；
+            // 非故事上下文该字段本就为默认值，无需赋值。
             context._Tib = default;
-            context._tib = default;
             context._uib = _BI._Jnb;
             context._zib = default;
             context._Uib = default;
@@ -261,6 +268,8 @@ internal static class InterferencePatch
             }
 
             GameScene._WL = context;
+            Plugin.Instance?.Log.LogInfo(
+                $"[Interference] Freeplay 游玩上下文已切换为 Interference 模式，Level={_runLevel}");
         }
         catch (Exception e)
         {
@@ -290,6 +299,10 @@ internal static class InterferencePatch
             int level = Math.Clamp(Configuration.Level.Value, 1, 5);
             SongTransitionLayer.EncounterElements elements = transition.encounterElements;
 
+            // 这里镜像原生 EncounterElements._Tjb(SongInfo, difficulty) 的 UI 部分，但不直接调用它：
+            // _Tjb 会读取 ArcadeModeSaveStateV2.GetArcadeModeSongState(SongInfo)，
+            // 对自制谱会向存档字典插入默认项，而且使用的是存档里的 InterferenceLevel 而不是插件配置。
+            // 因此只切换相同的 LayerGroup，不访问存档对象。
             SetLayerGroupActive(elements.freePlayEncounterTopBanner, false);
             SetLayerGroupActive(elements.universalContainer, false);
             SetLayerGroupActive(elements.scenarioContainer, false);
@@ -371,7 +384,7 @@ internal static class InterferencePatch
         }
     }
 
-    private static void AfterResultsContext()
+    private static void BeforeResultsStart()
     {
         try
         {
@@ -388,6 +401,8 @@ internal static class InterferencePatch
             {
                 context._uib = _BI._jnb;
                 ResultsScene._lO = context;
+                Plugin.Instance?.Log.LogInfo(
+                    "[Interference] 结算上下文已还原为 Freeplay 存档/退出路径");
             }
         }
         catch (Exception e)
@@ -400,7 +415,7 @@ internal static class InterferencePatch
     {
         try
         {
-            if (!_runActive)
+            if (!_runActive || !_runWasFreeplay)
                 return;
 
             _oH context = ResultsScene._lO;
@@ -412,15 +427,20 @@ internal static class InterferencePatch
                 return;
 
             // 保持 Freeplay 原本的结算/存档流程，只把奖励容器切换成 Interference 展示。
+            // _kK/_KK 会反复刷新 Freeplay 奖励容器，因此每次都重新覆盖成 Interference，
+            // 否则下一帧 Freeplay 元素会重新出现并与 Interference 元素叠加。
             ArcadeModeSongStateV2.InterferenceLevel level =
                 (ArcadeModeSongStateV2.InterferenceLevel)Math.Clamp(_runLevel, 1, 5);
 
             container._OB();
             container._qB(level, 0f, level, 0f);
 
-            _runActive = false;
-            Plugin.Instance?.Log.LogInfo(
-                $"[Interference] Freeplay 结算已切换为 Interference 结算，Level={(int)level}");
+            if (!_resultsRewardLogged)
+            {
+                _resultsRewardLogged = true;
+                Plugin.Instance?.Log.LogInfo(
+                    $"[Interference] Freeplay 结算已切换为 Interference 结算，Level={(int)level}");
+            }
         }
         catch (Exception e)
         {

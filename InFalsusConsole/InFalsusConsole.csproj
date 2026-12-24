@@ -12,9 +12,7 @@
     <ItemGroup>
         <ThunderstoreFile Include="$(TargetPath)" Destination="BepInEx/plugins/$(MSBuildProjectName)/"/>
         <ThunderstoreFile Include="Resources\**\*.*" Destination="BepInEx/plugins/$(MSBuildProjectName)/%(RecursiveDir)"/>
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="src\Input\" />
+        <EmbeddedResource Include="Embedded\InFalsusConsoleHost.ps1"
+                          LogicalName="InFalsusConsole.InFalsusConsoleHost.ps1"/>
     </ItemGroup>
 </Project>
