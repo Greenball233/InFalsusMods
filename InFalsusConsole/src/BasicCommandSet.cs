@@ -25,7 +25,7 @@ public static class BasicCommandSet
                     if (!bool.TryParse(
                             c.Arguments[0], out groupBySet))
                     {
-                        c.WriteErrorLine("非法的布尔值" + c.Arguments[0]);
+                        c.WriteLineError("非法的布尔值" + c.Arguments[0]);
                         return;
                     }
                 }
@@ -59,7 +59,7 @@ public static class BasicCommandSet
                     if (NativeConsole.TryLoadCommandSet(name, out string error))
                         ctx.WriteLine($"已加载指令集: {name}");
                     else
-                        ctx.WriteErrorLine(error);
+                        ctx.WriteLineError(error);
                 }
             },
             "加载指令集",
@@ -80,7 +80,7 @@ public static class BasicCommandSet
                     if (NativeConsole.TryUnloadCommandSet(name, out string error))
                         ctx.WriteLine($"已卸载指令集: {name}");
                     else
-                        ctx.WriteErrorLine(error);
+                        ctx.WriteLineError(error);
                 }
             },
             "卸载指令集（base 不可卸载）",

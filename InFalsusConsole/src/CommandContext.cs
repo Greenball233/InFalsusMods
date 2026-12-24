@@ -36,7 +36,7 @@ public sealed class CommandContext : IWritable
             NativeConsole.Write("[错误] " + text);
     }
 
-    public void WriteErrorLine(string text = null)
+    public void WriteLineError(string text = null)
     {
         NativeConsole.WriteLine("[错误] " + text);
     }

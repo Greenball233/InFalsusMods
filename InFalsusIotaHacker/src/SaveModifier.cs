@@ -167,7 +167,7 @@ public static class SaveModifier
         writable ??= (ManualLogSourceWriter)Plugin.Instance.Log;
         if (!_canOverride)
         {
-            writable.WriteErrorLine("粒子库源未生成");
+            writable.WriteLineError("粒子库源未生成");
             return;
         }
 

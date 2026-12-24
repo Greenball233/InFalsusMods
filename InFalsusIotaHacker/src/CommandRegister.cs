@@ -11,7 +11,7 @@ public static class CommandRegister
             {
                 if (c.Arguments.Length < 1)
                 {
-                    c.WriteErrorLine("空的参数");
+                    c.WriteLineError("空的参数");
                     return;
                 }
 
@@ -22,7 +22,7 @@ public static class CommandRegister
         {
             if (c.Arguments.Length > 0)
             {
-                c.WriteErrorLine("多余的参数");
+                c.WriteLineError("多余的参数");
                 return;
             }
 
@@ -37,7 +37,7 @@ public static class CommandRegister
             }
             catch (Exception e)
             {
-                c.WriteErrorLine("无法解锁");
+                c.WriteLineError("无法解锁");
                 c.WriteLine(e.ToString());
             }
         }, "解锁探潜记录里的全部曲目", aliases: "arcunl"));

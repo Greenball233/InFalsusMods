@@ -29,7 +29,7 @@ public class WritableWrapper : IWritable
         _writeError.Invoke(text);
     }
 
-    public void WriteErrorLine(string text = null)
+    public void WriteLineError(string text = null)
     {
         _writeErrorLine.Invoke(text);
     }

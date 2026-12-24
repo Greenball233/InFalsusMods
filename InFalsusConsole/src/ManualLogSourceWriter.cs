@@ -34,7 +34,7 @@ public class ManualLogSourceWriter : IWritable
         Parse(text, _sbError, _logger.LogError);
     }
 
-    public void WriteErrorLine(string text = null)
+    public void WriteLineError(string text = null)
     {
         if (!string.IsNullOrEmpty(text))
         {

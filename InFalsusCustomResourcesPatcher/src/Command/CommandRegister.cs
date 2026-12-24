@@ -19,14 +19,14 @@ public static class CommandRegister
         {
             if (c.Arguments.Length > 1)
             {
-                c.WriteErrorLine("不匹配的参数数量");
+                c.WriteLineError("不匹配的参数数量");
             }
 
             string pattern = c.Arguments.Length > 0 ? c.Arguments[0] : "";
 
             if (!ResourcesUtil.Initialized)
             {
-                c.WriteErrorLine("游戏未初始化");
+                c.WriteLineError("游戏未初始化");
                 return;
             }
 
@@ -55,7 +55,7 @@ public static class CommandRegister
         {
             if (c.Arguments.Length > 1)
             {
-                c.WriteErrorLine("不匹配的参数数量");
+                c.WriteLineError("不匹配的参数数量");
             }
 
             string pattern = c.Arguments[0];
@@ -76,7 +76,7 @@ public static class CommandRegister
         {
             if (c.Arguments.Length < 1)
             {
-                c.WriteErrorLine("空的参数");
+                c.WriteLineError("空的参数");
             }
 
             List<string> invalidValues = new List<string>();
@@ -115,7 +115,7 @@ public static class CommandRegister
             {
                 foreach (string invalidValue in invalidValues)
                 {
-                    c.WriteErrorLine("不合法的特性Id " + invalidValue);
+                    c.WriteLineError("不合法的特性Id " + invalidValue);
                 }
 
                 return;
@@ -167,7 +167,7 @@ public static class CommandRegister
 
         if (!ResourcesUtil.Initialized)
         {
-            writable.WriteErrorLine("游戏未初始化");
+            writable.WriteLineError("游戏未初始化");
             return;
         }
 
